@@ -76,11 +76,21 @@ const DATA = {
     { time: '11:00', title: 'Design review',   meta: 'Website Redesign · with Sarah B.', kind: 'meeting' },
     { time: '14:00', title: 'Sprint planning', meta: 'All projects · 45 min', kind: 'meeting' }
   ],
+  /* Files: kind = image | pdf | sheet | doc | video | fig. src = protask (uploaded) | drive | dropbox.
+     ago = days since last change (the page turns it into a real date), tid = task the file belongs to. */
   files: [
-    { name: 'homepage_v2.fig',      type: 'Figma',  by: 'lina',   p: 'p1', size: '2.4 MB', when: '6 h ago',   source: 'Google Drive' },
-    { name: 'Project_brief.pdf',    type: 'PDF',    by: 'ala',    p: 'p1', size: '480 KB', when: 'Yesterday', source: 'Dropbox' },
-    { name: 'user_stories.docx',    type: 'Doc',    by: 'sarah',  p: 'p1', size: '96 KB',  when: '2 days ago',source: 'Google Drive' },
-    { name: 'interview_guide.pdf',  type: 'PDF',    by: 'nour',   p: 'p4', size: '210 KB', when: '3 days ago',source: 'Dropbox' }
+    { id: 'f1',  name: 'login-mockup.png',     type: 'Image',  kind: 'image', by: 'sarah',  p: 'p1', size: '2.4 MB', bytes: 2.4e6,  when: '3 days ago',   ago: 3,  source: 'Google Drive', src: 'drive',    tid: 't4',  folder: 'design',  who: ['ala', 'sarah', 'lina'] },
+    { id: 'f2',  name: 'Sprint-3-planning.pdf', type: 'PDF',   kind: 'pdf',   by: 'ala',    p: 'p1', size: '1.1 MB', bytes: 1.1e6,  when: '4 days ago',   ago: 4,  source: 'ProTask',      src: 'protask',  tid: 't11', folder: 'docs',    who: ['ala', 'walid', 'omar'] },
+    { id: 'f3',  name: 'Budget.xlsx',          type: 'Sheet',  kind: 'sheet', by: 'walid',  p: 'p3', size: '850 KB', bytes: 8.5e5,  when: '5 days ago',   ago: 5,  source: 'Google Drive', src: 'drive',    tid: null,  folder: 'docs',    who: ['walid', 'ala'] },
+    { id: 'f4',  name: 'brand-palette.png',    type: 'Image',  kind: 'image', by: 'lina',   p: 'p1', size: '3.2 MB', bytes: 3.2e6,  when: '6 days ago',   ago: 6,  source: 'ProTask',      src: 'protask',  tid: 't13', folder: 'brand',   who: ['lina', 'sarah', 'ala'] },
+    { id: 'f5',  name: 'demo-recording.mp4',   type: 'Video',  kind: 'video', by: 'omar',   p: 'p3', size: '45 MB',  bytes: 4.5e7,  when: '8 days ago',   ago: 8,  source: 'Dropbox',      src: 'dropbox',  tid: null,  folder: 'docs',    who: ['omar', 'walid', 'meriem'] },
+    { id: 'f6',  name: 'requirements.docx',    type: 'Doc',    kind: 'doc',   by: 'ala',    p: 'p1', size: '500 KB', bytes: 5e5,    when: '9 days ago',   ago: 9,  source: 'ProTask',      src: 'protask',  tid: 't1',  folder: 'docs',    who: ['ala', 'sarah'] },
+    { id: 'f7',  name: 'homepage_v2.fig',      type: 'Figma',  kind: 'fig',   by: 'lina',   p: 'p1', size: '2.4 MB', bytes: 2.4e6,  when: '6 h ago',      ago: 0,  source: 'Google Drive', src: 'drive',    tid: 't5',  folder: 'design',  who: ['lina', 'sarah', 'ala'] },
+    { id: 'f8',  name: 'Project_brief.pdf',    type: 'PDF',    kind: 'pdf',   by: 'ala',    p: 'p1', size: '480 KB', bytes: 4.8e5,  when: 'Yesterday',    ago: 1,  source: 'Dropbox',      src: 'dropbox',  tid: 't11', folder: 'docs',    who: ['ala', 'walid'] },
+    { id: 'f9',  name: 'user_stories.docx',    type: 'Doc',    kind: 'doc',   by: 'sarah',  p: 'p1', size: '96 KB',  bytes: 9.6e4,  when: '2 days ago',   ago: 2,  source: 'Google Drive', src: 'drive',    tid: 't1',  folder: 'docs',    who: ['sarah', 'ala'] },
+    { id: 'f10', name: 'interview_guide.pdf',  type: 'PDF',    kind: 'pdf',   by: 'nour',   p: 'p4', size: '210 KB', bytes: 2.1e5,  when: '3 days ago',   ago: 3,  source: 'Dropbox',      src: 'dropbox',  tid: null,  folder: 'docs',    who: ['nour', 'meriem'] },
+    { id: 'f11', name: 'logo-pack.png',        type: 'Image',  kind: 'image', by: 'sarah',  p: 'p1', size: '1.8 MB', bytes: 1.8e6,  when: '10 days ago',  ago: 10, source: 'ProTask',      src: 'protask',  tid: 't13', folder: 'brand',   who: ['sarah', 'lina'] },
+    { id: 'f12', name: 'login-flow.fig',       type: 'Figma',  kind: 'fig',   by: 'ala',    p: 'p1', size: '3.9 MB', bytes: 3.9e6,  when: '12 days ago',  ago: 12, source: 'Google Drive', src: 'drive',    tid: 't16', folder: 'design',  who: ['ala', 'walid', 'lina'] }
   ],
   activity: [
     { who: 'sarah', verb: 'changed status from', a: 'To do', b: 'In progress', p: 'p1', when: '2h ago' },
@@ -202,6 +212,79 @@ DATA.planner = [
   { id: 'e7', kind: 'event', tag: 'Meeting', title: 'Weekly design sync',  day: -1, start: '10:00', dur: 60,  who: ['ala', 'sarah', 'lina'] }
 ];
 DATA.shared = [
-  { id: 's1', title: 'Review the pitch deck',                who: 'walid',  project: 'Forum Demo' },
-  { id: 's2', title: 'Translate the landing page to French', who: 'meriem', project: 'Website Redesign' }
+  { id: 's1', title: 'Review the pitch deck',                who: 'walid',  project: 'Forum Demo',       ago: 12, day: 1, start: '16:00', dur: 1, note: 'Can you take this one? It fits your week.' },
+  { id: 's2', title: 'Translate the landing page to French', who: 'meriem', project: 'Website Redesign', ago: 35, day: 4, start: '11:00', dur: 2, note: 'Would need your help on this one.' }
 ];
+/* Demo numbers for the Insights screen (tasks completed per weekday, this week). Replaced by the API later. */
+// Signed-in account (settings, profile page)
+DATA.account = { email: 'ala.eddine@gmail.com', verified: true };
+// Activity log: ago = days ago; shown in Reports > Activity log
+DATA.actLog = [
+  { id: 'a1', p: 'p1', who: 'ala', t: 'task', ago: 0, h: 10, min: 42, verb: 'completed', obj: 'Login page design', tag: 'Done' },
+  { id: 'a2', p: 'p1', who: 'sarah', t: 'status', ago: 0, h: 9, min: 15, verb: 'moved', obj: 'Set up API endpoints to', tag: 'Review' },
+  { id: 'a3', p: 'p1', who: 'omar', t: 'comment', ago: 0, h: 8, min: 50, verb: 'commented on', obj: 'Design homepage', tag: '' },
+  { id: 'a4', p: 'p1', who: 'yassine', t: 'status', ago: 1, h: 17, min: 20, verb: 'moved', obj: 'Review the login screen mockups to', tag: 'In progress' },
+  { id: 'a5', p: 'p1', who: 'lina', t: 'file', ago: 1, h: 15, min: 5, verb: 'shared', obj: 'homepage_v2.fig', tag: '' },
+  { id: 'a6', p: 'p1', who: 'walid', t: 'comment', ago: 1, h: 11, min: 32, verb: 'replied to a comment on', obj: 'Design login screen', tag: '' },
+  { id: 'a7', p: 'p1', who: 'meriem', t: 'task', ago: 1, h: 9, min: 10, verb: 'assigned', obj: 'Team kickoff meeting', tag: 'To do' },
+  { id: 'a8', p: 'p1', who: 'ala', t: 'task', ago: 2, h: 16, min: 45, verb: 'changed the due date of', obj: 'Design login screen', tag: '' },
+  { id: 'a9', p: 'p1', who: 'sarah', t: 'file', ago: 2, h: 14, min: 0, verb: 'uploaded', obj: 'design-tokens.pdf', tag: '' },
+  { id: 'a10', p: 'p1', who: 'omar', t: 'status', ago: 2, h: 10, min: 30, verb: 'moved', obj: 'Core features checklist to', tag: 'In progress' },
+  { id: 'a11', p: 'p1', who: 'nour', t: 'task', ago: 3, h: 13, min: 25, verb: 'created', obj: 'Competitor research', tag: '' },
+  { id: 'a12', p: 'p1', who: 'yassine', t: 'comment', ago: 3, h: 12, min: 5, verb: 'commented on', obj: 'Set up API endpoints', tag: '' },
+  { id: 'a13', p: 'p1', who: 'lina', t: 'member', ago: 4, h: 9, min: 0, verb: 'joined', obj: 'the project', tag: '' },
+  { id: 'a14', p: 'p1', who: 'walid', t: 'status', ago: 4, h: 15, min: 40, verb: 'moved', obj: 'Pitch outline to', tag: 'Done' },
+  { id: 'a15', p: 'p1', who: 'sarah', t: 'file', ago: 5, h: 11, min: 15, verb: 'shared', obj: 'brand-guidelines.docx', tag: '' },
+  { id: 'a16', p: 'p1', who: 'ala', t: 'task', ago: 5, h: 10, min: 0, verb: 'completed', obj: 'Project brief', tag: 'Done' },
+  { id: 'a17', p: 'p1', who: 'omar', t: 'comment', ago: 6, h: 16, min: 10, verb: 'commented on', obj: 'Navigation flow', tag: '' },
+  { id: 'a18', p: 'p1', who: 'meriem', t: 'status', ago: 7, h: 14, min: 30, verb: 'moved', obj: 'Team kickoff meeting to', tag: 'Done' },
+  { id: 'a19', p: 'p1', who: 'nour', t: 'file', ago: 9, h: 9, min: 45, verb: 'uploaded', obj: 'research-summary.xlsx', tag: '' },
+  { id: 'a20', p: 'p1', who: 'yassine', t: 'task', ago: 11, h: 11, min: 0, verb: 'created', obj: 'API endpoints', tag: '' },
+  { id: 'a21', p: 'p1', who: 'walid', t: 'comment', ago: 14, h: 15, min: 20, verb: 'commented on', obj: 'Launch checklist', tag: '' },
+  { id: 'a22', p: 'p1', who: 'sarah', t: 'status', ago: 18, h: 10, min: 10, verb: 'moved', obj: 'Design system to', tag: 'In progress' },
+  { id: 'a23', p: 'p1', who: 'ala', t: 'member', ago: 21, h: 9, min: 30, verb: 'joined', obj: 'the project', tag: '' },
+  { id: 'a24', p: 'p1', who: 'omar', t: 'task', ago: 25, h: 14, min: 45, verb: 'created', obj: 'Design homepage', tag: '' },
+  { id: 'a25', p: 'p1', who: 'nour', t: 'file', ago: 28, h: 12, min: 0, verb: 'uploaded', obj: 'kickoff-notes.pdf', tag: '' },
+  { id: 'b1', p: 'p2', who: 'ala', t: 'task', ago: 0, h: 11, min: 0, verb: 'created', obj: 'Scope and flows', tag: '' },
+  { id: 'b2', p: 'p2', who: 'omar', t: 'status', ago: 2, h: 15, min: 30, verb: 'moved', obj: 'Navigation to', tag: 'In progress' },
+  { id: 'b3', p: 'p2', who: 'sarah', t: 'comment', ago: 5, h: 10, min: 15, verb: 'commented on', obj: 'Navigation', tag: '' },
+  { id: 'b4', p: 'p2', who: 'nour', t: 'file', ago: 12, h: 9, min: 0, verb: 'shared', obj: 'mobile-wireframes.fig', tag: '' },
+  { id: 'c1', p: 'p3', who: 'meriem', t: 'file', ago: 1, h: 16, min: 0, verb: 'uploaded', obj: 'demo-content.xlsx', tag: '' },
+  { id: 'c2', p: 'p3', who: 'walid', t: 'task', ago: 3, h: 10, min: 30, verb: 'completed', obj: 'Pitch rehearsal plan', tag: 'Done' },
+  { id: 'c3', p: 'p3', who: 'meriem', t: 'comment', ago: 8, h: 14, min: 0, verb: 'commented on', obj: 'Demo content', tag: '' },
+  { id: 'd1', p: 'p4', who: 'nour', t: 'comment', ago: 0, h: 12, min: 10, verb: 'commented on', obj: 'Interview 3', tag: '' },
+  { id: 'd2', p: 'p4', who: 'ala', t: 'status', ago: 2, h: 9, min: 40, verb: 'moved', obj: 'Research plan to', tag: 'Done' },
+  { id: 'd3', p: 'p4', who: 'nour', t: 'file', ago: 6, h: 17, min: 0, verb: 'uploaded', obj: 'interview-notes.docx', tag: '' },
+  { id: 'd4', p: 'p4', who: 'ala', t: 'task', ago: 15, h: 10, min: 20, verb: 'created', obj: 'Synthesis', tag: '' }
+];
+// Milestones: start / due are day offsets from today, progress comes from the linked tasks
+DATA.milestones = [
+  { id: 'ms1', p: 'p1', name: 'Discovery',        owner: 'nour',   start: -30, due: -9, tasks: ['t10', 't11', 't12'] },
+  { id: 'ms2', p: 'p1', name: 'Design system',    owner: 'sarah',  start: -12, due: 4,  tasks: ['t13', 't1', 't2', 't5', 't15'] },
+  { id: 'ms3', p: 'p1', name: 'Login and signup', owner: 'ala',    start: -8,  due: 3,  tasks: ['t4', 't9', 't16', 't8'] },
+  { id: 'ms4', p: 'p1', name: 'Core features',    owner: 'omar',   start: -2,  due: 9,  tasks: ['t14', 't3', 't6', 't7'] },
+  { id: 'ms5', p: 'p1', name: 'Beta testing',     owner: 'yassine',start: 6,   due: 14, tasks: [] },
+  { id: 'ms6', p: 'p1', name: 'Launch',           owner: 'walid',  start: 15,  due: 21, tasks: [] },
+  { id: 'ms7', p: 'p2', name: 'Scope and flows',  owner: 'ala',    start: -10, due: 7,  tasks: ['m1', 'm4', 'm2'] },
+  { id: 'ms8', p: 'p2', name: 'Navigation',       owner: 'omar',   start: 0,   due: 12, tasks: ['m3'] },
+  { id: 'ms9', p: 'p3', name: 'Demo content',     owner: 'meriem', start: -6,  due: 6,  tasks: ['f1', 'f2', 'f5'] },
+  { id: 'ms10', p: 'p3', name: 'Pitch rehearsal', owner: 'walid',  start: 3,   due: 14, tasks: ['f3', 'f4'] },
+  { id: 'ms11', p: 'p4', name: 'Research plan',   owner: 'ala',    start: -25, due: -8, tasks: ['r4'] },
+  { id: 'ms12', p: 'p4', name: 'Interviews',      owner: 'nour',   start: -20, due: -2, tasks: ['r1', 'r3'] },
+  { id: 'ms13', p: 'p4', name: 'Synthesis',       owner: 'nour',   start: -3,  due: 8,  tasks: ['r2'] }
+];
+DATA.sprintHist = {
+  p1: [{ n: 1, committed: 14, completed: 12 }, { n: 2, committed: 16, completed: 15 }],
+  p2: [{ n: 1, committed: 8, completed: 6 }, { n: 2, committed: 9, completed: 8 }],
+  p3: [{ n: 1, committed: 6, completed: 5 }, { n: 2, committed: 7, completed: 7 }],
+  p4: [{ n: 1, committed: 5, completed: 4 }, { n: 2, committed: 6, completed: 5 }]
+};
+DATA.sprintScope = {
+  p1: { added: [{ n: 2, d: -8 }, { n: 1, d: -5 }], removed: [{ n: 1, d: -4 }], moved: [{ n: 1, to: 4 }] },
+  p2: { added: [{ n: 1, d: -6 }], removed: [], moved: [] },
+  p3: { added: [], removed: [{ n: 1, d: -3 }], moved: [{ n: 2, to: 4 }] },
+  p4: { added: [{ n: 1, d: -7 }], removed: [], moved: [] }
+};
+DATA.storage = { usedGB: 3.2, totalGB: 5 };
+DATA.fileFolders = [{ id: 'design', name: 'Design' }, { id: 'docs', name: 'Documentation' }, { id: 'brand', name: 'Brand assets' }];
+DATA.insights = { completed: [5, 7, 6, 7, 4, 2, 1], planned: [6, 7, 7, 6, 5, 3, 2], prev: 30 };
