@@ -59,7 +59,8 @@ async function openPage(page, server, token) {
   // The rules and the bridge are plain scripts, so they are read and run
   // in the page, exactly as a browser would. They are added as script
   // elements so they share one global scope, like in the browser.
-  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
+  // The scripts may carry a version, like "js/app.js?v=2".
+  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1].split('?')[0]);
   for (const src of scripts) {
     const file = path.join(root, src);
     if (!fs.existsSync(file)) continue;

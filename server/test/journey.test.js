@@ -96,7 +96,7 @@ async function openPage(page, server, browser) {
   // global scope. They are read together and run together here, for the
   // same reason: one file may use what another one defines.
   const sources = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)]
-    .map((m) => m[1])
+    .map((m) => m[1].split('?')[0])       // the scripts may carry a version
     .filter((src) => fs.existsSync(path.join(root, src)))
     .map((src) => fs.readFileSync(path.join(root, src), 'utf8'));
 
@@ -251,6 +251,55 @@ test('the onboarding does not let a person finish with a hole', async (t) => {
 
   const account = await (await browser.fetch(`${server.url}/api/auth/me`)).json();
   assert.equal(account.user.onboarding_done, false, 'the account is not ready');
+});
+
+test('the registration page says something useful when the server says no', async (t) => {
+  const server = await startTestServer(t);
+  const browser = makeBrowser(server.url);
+  const email = `busy-${Date.now()}@example.com`;
+
+  await browser.fetch(`${server.url}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'First', email, password: PASSWORD, acceptedTerms: true })
+  });
+
+  // The page, with a fetch that answers the way a gateway would: a page
+  // of HTML instead of the JSON of the API.
+  const page = await openPage('register.html', server, {
+    fetch: async () => new Response('<html><body>Gateway</body></html>', {
+      status: 502, headers: { 'Content-Type': 'text/html' }
+    })
+  });
+  const form = page.document.querySelector('#register-form');
+  form.elements.name.value = 'Second';
+  form.elements.email.value = email;
+  form.elements.password.value = PASSWORD;
+  form.elements.terms.checked = true;
+  form.dispatchEvent(new page.window.Event('submit', { bubbles: true, cancelable: true }));
+  await new Promise((r) => setTimeout(r, 1000));
+
+  const message = page.document.querySelector('#email').closest('.af').querySelector('.af__msg').textContent;
+  assert.ok(message && message !== 'Something went wrong. Try again.',
+    `the page says what happened, got: ${message}`);
+  assert.ok(message.includes('502'), 'the message names the status, got: ' + message);
+});
+
+test('the registration page says something useful when the server is not there', async (t) => {
+  const server = await startTestServer(t);
+  const page = await openPage('register.html', server, {
+    fetch: async () => { throw new TypeError('Failed to fetch'); }
+  });
+  const form = page.document.querySelector('#register-form');
+  form.elements.name.value = 'Nobody';
+  form.elements.email.value = `nobody-${Date.now()}@example.com`;
+  form.elements.password.value = PASSWORD;
+  form.elements.terms.checked = true;
+  form.dispatchEvent(new page.window.Event('submit', { bubbles: true, cancelable: true }));
+  await new Promise((r) => setTimeout(r, 1000));
+
+  const message = page.document.querySelector('#email').closest('.af').querySelector('.af__msg').textContent;
+  assert.ok(message.includes('did not answer'), 'the page says the server did not answer, got: ' + message);
 });
 
 test('the login sends a person to the right page', async (t) => {
