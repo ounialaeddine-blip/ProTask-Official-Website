@@ -5,6 +5,7 @@ and the API that holds the truth.
 
 ```
 index.html, login.html, register.html, forgot-password.html, onboarding.html
+invite.html
     the account screens
 dashboard.html, board.html, project.html, chat.html, channel.html, planner.html
 files.html, upload.html, connections.html, reports*.html, settings.html
@@ -55,6 +56,25 @@ What moved to the server:
   server for every request. A person outside a project never sees it.
 * **The accounts.** Real registration, real sessions, password reset, session
   revocation, and one error shape for the whole API.
+
+## How a new account starts
+
+```
+register.html ──▶ onboarding.html ──▶ dashboard.html
+```
+
+* The registration creates the account **and the session**, so the person is
+  signed in straight away and the onboarding starts without a second login.
+* The onboarding has four steps: who you are, what you do, how you work with
+  your team, and your first project — created, or joined with an invitation
+  code. Each step is saved as it is filled in.
+* The last step marks the account as ready, and the dashboard opens.
+* The login reads that state: a ready account goes to the dashboard, an
+  account that is not finished goes back to the onboarding.
+* The e-mail address can be confirmed later; it never blocks the setup.
+
+An invitation sent by a project owner arrives as a link to `invite.html`,
+where the person sees the project and their role before joining it.
 
 What stayed in the browser: the layout, the colours, the drawings, the way the
 pages feel, and the demo data that lets the prototype run with no server at

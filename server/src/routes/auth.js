@@ -74,7 +74,12 @@ router.post('/register', async (req, res, next) => {
       text: `Welcome to ProTask.\n\nConfirm your address: ${verificationLink(token)}\n\nThe link expires in 24 hours.`
     });
 
-    res.status(201).json({ user: publicUser(row), verificationSent: true });
+    // The new account is signed in at once, so the profile can be filled
+    // in without asking for the password again.
+    const session = await createSession(row.id, req);
+    setSessionCookie(res, session);
+
+    res.status(201).json({ user: publicUser(row), verificationSent: true, token: session });
   } catch (err) { next(err); }
 });
 

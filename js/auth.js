@@ -1,7 +1,12 @@
 /* =========================================================
    ProTask – auth pages (login, register, forgot / reset password)
    One file, one block per page. A block only runs when its form exists on the page.
-   Nothing is sent to a server yet: look for "TODO API" to see where the REST calls will go.
+
+   The forms talk to the API:
+     login     → POST /api/auth/login      → dashboard, or onboarding
+     register  → POST /api/auth/register   → onboarding
+     forgot    → POST /api/auth/forgot
+     reset     → POST /api/auth/reset
    ========================================================= */
 
 /* ---------- helpers ---------- */
@@ -28,19 +33,41 @@ const checkEmail = (input) => () =>
 
 const checkPassword = (input) => () => {
   const v = input.value;
-  if (!v) return 'Enter a password.';
+  if (!v) return 'Enter your password.';
   if (v.length < 12) return 'Use at least 12 characters.';
   if (COMMON_PASSWORDS.includes(v.toLowerCase())) return 'This password is too common. Choose another one.';
   return '';
 };
 
-function fakeRequest() {            // TODO API: replace with fetch('/api/...') later
-  return new Promise((resolve) => setTimeout(resolve, 600));
-}
-
 function busy(button, isBusy, label) {
   button.disabled = isBusy;
   if (label) button.textContent = isBusy ? 'Please wait…' : label;
+}
+
+/* The API answers with JSON. Every error comes back the same way, so
+   the page only has to read the message. */
+async function api(method, path, body) {
+  const res = await fetch(path, {
+    method,
+    credentials: 'same-origin',
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let data = null;
+  try { data = await res.json(); } catch (e) { data = {}; }
+  if (!res.ok) {
+    const err = new Error(data.message || 'Something went wrong. Try again.');
+    err.code = data.error;
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+// Where a person goes once they are signed in: the dashboard, or the
+// onboarding when the profile is not ready yet.
+function homeFor(user) {
+  return user && user.onboarding_done ? 'dashboard.html' : 'onboarding.html';
 }
 
 // show / hide password buttons
@@ -58,7 +85,6 @@ document.querySelectorAll('.af__show').forEach((btn) => {
 document.querySelectorAll('.auth__lang button').forEach((btn) => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.auth__lang button').forEach((b) => b.setAttribute('aria-pressed', b === btn));
-    // TODO: swap the texts here (FR / EN)
   });
 });
 
@@ -86,12 +112,21 @@ if (loginForm) {
 
     const button = loginForm.querySelector('button[type=submit]');
     busy(button, true, 'Log in');
-    await fakeRequest();
-    busy(button, false, 'Log in');
-    // TODO API: POST /api/auth/login. If the server answers 401, show the banner:
-    //   alertBox.classList.add('is-visible'); setError(email, ' '); setError(password, ' ');
-    // On success: redirect to the dashboard.
-    window.location.href = 'index.html';
+    try {
+      const data = await api('POST', '/api/auth/login', {
+        email: email.value.trim(),
+        password: password.value
+      });
+      // The session cookie is set by the server, so the pages find the
+      // person straight away.
+      window.location.href = homeFor(data.user);
+    } catch (err) {
+      busy(button, false, 'Log in');
+      alertBox.classList.add('is-visible');
+      setError(email, '');
+      setError(password, '');
+      password.focus();
+    }
   });
 }
 
@@ -119,21 +154,47 @@ if (registerForm) {
     msgs.forEach(([input, msg]) => setError(input, msg));
     const firstBad = msgs.find(([, msg]) => msg);
     if (firstBad) { firstBad[0].focus(); return; }
-    try { sessionStorage.setItem('protask.name', name.value.trim()); } catch (err) { /* ignore */ }   // used by the onboarding page
 
     const button = registerForm.querySelector('button[type=submit]');
     busy(button, true, 'Create account');
-    await fakeRequest();                 // TODO API: POST /api/auth/register (the server sends the 24 h verification link)
-    document.querySelector('#verify-email').textContent = email.value.trim();
-    showState('verify');
-    busy(button, false, 'Create account');
+    try {
+      await api('POST', '/api/auth/register', {
+        name: name.value.trim(),
+        email: email.value.trim(),
+        password: password.value,
+        acceptedTerms: true
+      });
+      // The account is created and signed in. The next thing is the
+      // profile: the onboarding, then the dashboard.
+      try { sessionStorage.setItem('protask.name', name.value.trim()); } catch (err) { /* ignore */ }
+      window.location.href = 'onboarding.html';
+    } catch (err) {
+      busy(button, false, 'Create account');
+      if (err.code === 'email_taken') {
+        // The account exists: the screen offers to log in, and the
+        // verification link can be sent again.
+        document.querySelector('#verify-email').textContent = email.value.trim();
+        document.querySelector('#verify-title').textContent = 'This address is already used';
+        document.querySelector('#verify-extra').textContent =
+          'An account already exists with this address. Log in to continue, or send the verification link again.';
+        showState('verify');
+        const loginLink = document.querySelector('#have-account');
+        if (loginLink) loginLink.hidden = false;
+        // The person is not signed in yet, so the onboarding would send
+        // them back to the login page.
+        const toOnboarding = document.querySelector('#to-onboarding');
+        if (toOnboarding) toOnboarding.hidden = true;
+      } else {
+        setError(email, err.message);
+      }
+    }
   });
 
   // resend with a 60 s cooldown (the server must also limit the number of resends)
   const resend = document.querySelector('#resend');
   if (resend) resend.addEventListener('click', async () => {
     resend.disabled = true;
-    await fakeRequest();                 // TODO API: POST /api/auth/resend-verification
+    try { await api('POST', '/api/auth/resend-verification'); } catch (err) { /* ignore */ }
     let left = 60;
     const timer = setInterval(() => {
       resend.textContent = `Resend in ${left}s`;
@@ -156,13 +217,19 @@ if (forgotForm) {
     if (msg) { email.focus(); return; }
     const button = forgotForm.querySelector('button[type=submit]');
     busy(button, true, 'Send reset link');
-    await fakeRequest();                 // TODO API: POST /api/auth/forgot (single-use link, valid 1 hour)
+    try {
+      await api('POST', '/api/auth/forgot', { email: email.value.trim() });
+    } catch (err) { /* the same answer whether the account exists or not */ }
     document.querySelector('#sent-email').textContent = email.value.trim();
     showState('sent');                   // same neutral message whether the account exists or not
     busy(button, false, 'Send reset link');
   });
   const again = document.querySelector('#resend-link');
-  if (again) again.addEventListener('click', async (e) => { e.preventDefault(); await fakeRequest(); again.textContent = 'link sent again'; });
+  if (again) again.addEventListener('click', async (e) => {
+    e.preventDefault();
+    try { await api('POST', '/api/auth/forgot', { email: forgotForm.elements.email.value.trim() }); } catch (err) { /* ignore */ }
+    again.textContent = 'link sent again';
+  });
 }
 
 /* ---------- 4. Reset password ---------- */
@@ -192,9 +259,15 @@ if (resetForm) {
     if (pMsg || cMsg) return;
     const button = resetForm.querySelector('button[type=submit]');
     busy(button, true, 'Save new password');
-    // TODO API: POST /api/auth/reset with the token from the link (?token=...). The server logs the user out everywhere.
-    await fakeRequest();
-    showState('done');
+    try {
+      await api('POST', '/api/auth/reset', {
+        token: new URLSearchParams(location.search).get('token') || '',
+        password: password.value
+      });
+      showState('done');
+    } catch (err) {
+      setError(password, err.message);
+    }
     busy(button, false, 'Save new password');
   });
 }

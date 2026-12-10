@@ -3364,12 +3364,26 @@
   function startWithApi() {
     var api = window.ProTaskApi;
     if (!api || !api.boot) { start(); return; }
+
     api.boot(DATA).then(function (data) {
+      // No answer from the API. When the server refused the request,
+      // the person is not signed in and the login page is waiting.
+      if (!data) {
+        if (api.errorStatus === 401) { location.replace('login.html'); return; }
+        start();          // offline: the prototype still works
+        return;
+      }
+      // The workspace needs a profile that is finished. Anything else
+      // goes to the onboarding.
+      if (data.user && !data.user.onboarding_done) {
+        location.replace('onboarding.html');
+        return;
+      }
       // The server answered: read its copy of the stores again, so the
       // first draw shows the database and not the browser.
-      if (data) reloadStores();
+      reloadStores();
       start();
-      if (data && api.online) {
+      if (api.online) {
         // The page drew the server copy, so tell the user it is live.
         var badge = document.querySelector('[data-live]');
         if (badge) badge.textContent = 'Live';
