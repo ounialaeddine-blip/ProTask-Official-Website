@@ -1,13 +1,15 @@
 /* =========================================================
    ProTask – onboarding (3 steps shown once after sign-up)
    Needs js/auth.js first (it provides setError and the language buttons).
-   Nothing is sent to a server yet: look for "TODO API".
+   The profile is saved in the browser, and sent to the server when the
+   API is available.
    ========================================================= */
 (function () {
   const form = document.querySelector('#onboarding-form');
   if (!form) return;
 
-  const NEXT_PAGE = 'index.html';              // TODO: change to 'dashboard.html' when that page exists
+  // The dashboard is the first page of the app.
+  const NEXT_PAGE = 'dashboard.html';
   const steps = Array.from(form.querySelectorAll('.step'));
   const counter = document.querySelector('#step-count');
   let current = 1;
@@ -47,6 +49,20 @@
   form.querySelectorAll('[data-next]').forEach((b) => b.addEventListener('click', () => { if (validate(current)) show(current + 1); }));
   form.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => show(current - 1)));
 
+  // The form names, translated to the columns of the users table.
+  function toApiProfile(p) {
+    const out = {
+      name: p.fullName || '',
+      display_name: p.displayName || '',
+      role_title: p.role || '',
+      field: p.field || '',
+      location: p.location || '',
+      onboarding_done: true
+    };
+    if (p.organization) out.organization = p.organization;
+    return out;
+  }
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (current < steps.length) { if (validate(current)) show(current + 1); return; }
@@ -57,7 +73,16 @@
     button.disabled = true;
     button.textContent = 'Setting up your workspace…';
     try { localStorage.setItem('protask.profile', JSON.stringify(profile)); } catch (err) { /* ignore */ }
-    // TODO API: PATCH /api/profile with `profile`, then redirect
+
+    // Send the profile to the server when the API is there. The browser
+    // copy stays, so the prototype keeps working without a server.
+    try {
+      const api = window.ProTaskApi;
+      if (api && api.request) {
+        await api.request('PATCH', '/auth/me', toApiProfile(profile));
+      }
+    } catch (err) { /* offline: the local copy is enough */ }
+
     setTimeout(() => { window.location.href = NEXT_PAGE; }, 700);
   });
 

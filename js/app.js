@@ -7,6 +7,25 @@
   'use strict';
 
   /* ---------- 1. Helpers ---------- */
+  /* The business rules live in shared/rules.js, the same file the API
+     server uses, so the dashboard, the planner and the reports can never
+     disagree. */
+  var RULES = window.ProTaskRules;
+
+  /* A unique id. Date.now() alone could repeat when two actions happen
+     in the same millisecond. */
+  function uid(prefix) { return RULES ? RULES.uid(prefix) : (prefix || 'id') + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8); }
+
+  /* A page task -> the shape the shared rules expect. */
+  function ruleTask(t) {
+    return {
+      status: t.status,
+      priority: t.priority,
+      due_date: RULES.isoOf(t.due),
+      updated_at: new Date(Date.now() - (t.upd || 0) * 86400000).toISOString()
+    };
+  }
+
   /* Our own icon set (icons/sprite.svg, injected by js/app-icons.js). Left = name used in this file, right = icon id in the sprite. */
   var ICONS = {
     home: 'dashboard', tasks: 'task', inbox: 'notifications', bell: 'notifications', chat: 'chat', calendar: 'due-date', clock: 'due-date',
@@ -23,10 +42,12 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
-  function M(id) { return DATA.members.filter(function (m) { return m.id === id; })[0] || { id: id, name: id, color: '#98a2b3', role: '' }; }
+  function M(id) { return DATA.members.filter(function (m) { return m.id === id; })[0] || { id: id, name: id || 'Unassigned', color: '#98a2b3', role: '' }; }
   function P(id) { return DATA.projects.filter(function (p) { return p.id === id; })[0]; }
-  function initialsFL(n) { var w = n.trim().split(/\s+/).filter(Boolean); return ((w[0] || 'A')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); }
-  function initials(n) { return n.replace(/\./g, '').split(' ').map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); }
+  function initialsFL(n) { var w = String(n || '').trim().split(/\s+/).filter(Boolean); return ((w[0] || 'A')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); }
+  /* A task can have nobody assigned to it, so the name is never
+     assumed to be there. */
+  function initials(n) { return String(n || '').replace(/\./g, '').split(' ').filter(Boolean).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); }
   var sv = { profile: { full: 'Ala eddine Ouni', display: 'Ala', role: 'Project lead', loc: '', bio: 'Engineering student building ProTask.', photo: '' }, nt: { a: { assign: true, due: true, comment: true, status: false, msg: true, invite: true }, lead: '1d', e: { digest: 'mon9', assign: true, updates: false } } };
   function avatar(id, size) {
     var m = M(id); size = size || 28;
@@ -92,19 +113,22 @@
     };
   }
   /* Health score, CdC formula: 100 - 50R - 30A - 20C */
+  /* Health score: 100 minus 12 per overdue task minus 6 per task at
+     risk. This is the shared rule, so the dashboard shows exactly what
+     the Reports pages show. */
   function health(ts) {
     var o = open(ts);
-    if (!o.length) return { score: 100, R: 0, A: 0, C: 0, atRisk: [], over: [] };
-    var late = o.filter(function (t) { return t.due < 0; });
-    var risk = o.filter(function (t) { return t.due <= 2 && t.upd >= 3; });
+    if (!o.length) return { score: 100, R: 0, A: 0, C: 0, atRisk: [], over: [], late: [], overdue: 0, atRiskCount: 0 };
+    var h = RULES.healthScore(o.map(ruleTask));
+    var late = o.filter(function (t) { return RULES.isOverdue(ruleTask(t)); });
+    var risk = o.filter(function (t) { return RULES.isAtRisk(ruleTask(t)); });
     var per = {};
     o.forEach(function (t) { per[t.who] = (per[t.who] || 0) + 1; });
     var ids = Object.keys(per), avg = o.length / ids.length;
     var over = ids.filter(function (i) { return per[i] > 8 || per[i] > 1.5 * avg; });
-    var R = late.length / o.length, A = risk.length / o.length, C = over.length / ids.length;
-    return { score: Math.max(0, Math.round(100 - 50 * R - 30 * A - 20 * C)), R: R, A: A, C: C, late: late, atRisk: risk, over: over };
+    return { score: h.score, R: h.overdue / o.length, A: h.atRisk / o.length, C: over.length / ids.length, late: late, atRisk: risk, over: over, overdue: h.overdue, atRiskCount: h.atRisk };
   }
-  function reading(s) { return s >= 70 ? { t: 'On track', c: '#078d3b', b: 'b-green' } : s >= 45 ? { t: 'To watch', c: '#d98a00', b: 'b-amber' } : { t: 'At risk', c: '#c62a2f', b: 'b-red' }; }
+  function reading(s) { return s >= 80 ? { t: 'On track', c: '#078d3b', b: 'b-green' } : s >= 60 ? { t: 'To watch', c: '#d98a00', b: 'b-amber' } : { t: 'At risk', c: '#c62a2f', b: 'b-red' }; }
   function firstName() {
     var n = '';
     try { var pr = JSON.parse(localStorage.getItem('protask.profile')); n = pr && (pr.displayName || pr.display || pr.name) || ''; } catch (e) {}
@@ -293,7 +317,7 @@
       if (!title.value.trim()) { fieldErr(title, 'Give the task a title so your team knows what to do.'); title.focus(); return; }
       var d = new Date($('#nt-due', m).value + 'T00:00:00'), t0 = dateOf(0);
       var off = isNaN(d) ? 7 : Math.round((d - t0) / 864e5);
-      var nt = { id: 'n' + Date.now(), p: $('#nt-p', m).value, title: title.value.trim(), status: pre.status || 'todo', priority: $('#nt-pr', m).value, label: 'Design', who: $('#nt-who', m).value, due: off, upd: 0, comments: 0, files: 0 };
+      var nt = { id: uid('n'), p: $('#nt-p', m).value, title: title.value.trim(), status: pre.status || 'todo', priority: $('#nt-pr', m).value, label: 'Design', who: $('#nt-who', m).value, due: off, upd: 0, comments: 0, files: 0 };
       tasks.push(nt); if (pre.after) pre.after(nt);
       save(); closeOverlay(); refresh(); toast('Task created.');
     });
@@ -488,7 +512,9 @@
   }
 
   /* ---------- 6. Project overview ---------- */
-  var pf = { who: '' };
+  /* The filter of the project page. It is not called "pf", because
+     the settings form already uses that name further down. */
+  var pfilter = { who: '' };
   function projectTabs(p, active) {
     var tabs = [['Overview', 'grid', 'project.html?p=' + p.id], ['Board', 'board', 'board.html?p=' + p.id], ['List', 'list', 'board.html?p=' + p.id + '&view=list'], ['Calendar', 'calendar'], ['Chat', 'chat', 'chat.html?p=' + p.id], ['Files', 'folder', 'files.html?p=' + p.id], ['Reports', 'reports', 'reports.html?p=' + p.id]];
     return '<div class="tabs" role="tablist">' + tabs.map(function (t) {
@@ -503,7 +529,7 @@
       '<div class="right">' + stack(p.members, 5, 32) + '<button class="btn btn--line" type="button" data-act="toast" data-msg="Sharing links come with the backend.">' + icon('share', 18) + 'Share</button></div></div>' +
       projectTabs(p, active);
   }
-  function filteredTasks(p) { return tasksOf(p).filter(function (t) { return !pf.who || t.who === pf.who; }); }
+  function filteredTasks(p) { return tasksOf(p).filter(function (t) { return !pfilter.who || t.who === pfilter.who; }); }
   function previewCard(t) {
     var done = t.status === 'done';
     return '<div class="pcard ' + (done ? 'is-done' : '') + '"><div class="t"><button class="chk" type="button" data-done="' + t.id + '" role="checkbox" aria-checked="' + done + '" aria-label="Mark ' + esc(t.title) + ' as ' + (done ? 'not done' : 'done') + '">' + (done ? icon('check', 12) : '') + '</button><span>' + esc(t.title) + '</span></div>' +
@@ -513,7 +539,7 @@
   function renderProject() {
     var p = P(ctx.p) || DATA.projects[0]; ctx.p = p.id;
     var ts = filteredTasks(p.id), allTs = tasksOf(p.id);
-    var memberOpts = '<option value="">All assignees</option>' + p.members.map(function (m) { return '<option value="' + m + '"' + (pf.who === m ? ' selected' : '') + '>' + esc(M(m).name) + '</option>'; }).join('');
+    var memberOpts = '<option value="">All assignees</option>' + p.members.map(function (m) { return '<option value="' + m + '"' + (pfilter.who === m ? ' selected' : '') + '>' + esc(M(m).name) + '</option>'; }).join('');
     var cols = ['todo', 'progress', 'review'].map(function (k) {
       var list = ts.filter(function (t) { return t.status === k; });
       return '<div class="pcol"><h4><i class="sb-dot" style="background:' + STATUS[k].c + ';border-radius:50%"></i>' + STATUS[k].n + ' <em>' + list.length + '</em></h4>' + (list.slice(0, 4).map(previewCard).join('') || '<p class="empty" style="padding:8px 0">No tasks</p>') + '</div>';
@@ -528,12 +554,12 @@
     }).join('') || '<p class="empty">No activity yet.</p>';
     pageEl.innerHTML = projectHead(p, 'Overview') +
       '<div class="filters"><label class="sr" for="pf-who">Assignee</label><select class="sel" id="pf-who">' + memberOpts + '</select><button class="btn btn--line" type="button" data-act="toast" data-msg="Advanced filters come with the backend.">' + icon('filter', 18) + 'Filters</button><button class="btn btn--dark" type="button" data-act="newtask" style="margin-left:auto">' + icon('plus', 18) + 'New task</button></div>' +
-      kpisHTML(ts.length || pf.who ? ts : allTs) +
+      kpisHTML(ts.length || pfilter.who ? ts : allTs) +
       '<div class="grid row-p-main"><section class="card" aria-labelledby="pb"><div class="card-h"><h2 id="pb">Board</h2><a class="more" href="board.html?p=' + p.id + '">Open full board ' + icon('right', 14) + '</a></div><div class="preview-cols">' + cols + '</div></section>' +
       '<div style="display:grid;gap:16px"><section class="card" aria-labelledby="pd"><div class="card-h"><h2 id="pd">Deadlines</h2><span class="badge b-grey">' + stats(ts).late + ' late</span></div>' + dl + '</section>' +
       '<section class="card" aria-labelledby="pa"><div class="card-h"><h2 id="pa">Activity</h2></div>' + act + '</section></div></div>' +
       '<div class="grid" style="grid-template-columns:1fr 1fr">' + '<section class="card" aria-labelledby="ph2"><div class="card-h"><h2 id="ph2">Project health</h2></div>' + gaugeHTML(health(allTs)) + '</section>' + aiBox(p.id) + '</div>';
-    $('#pf-who').addEventListener('change', function (e) { pf.who = e.target.value; renderProject(); });
+    $('#pf-who').addEventListener('change', function (e) { pfilter.who = e.target.value; renderProject(); });
     $$('[data-done]').forEach(function (b) {
       b.addEventListener('click', function () {
         var t = tasks.filter(function (x) { return x.id === b.getAttribute('data-done'); })[0];
@@ -622,7 +648,7 @@
         pop.addEventListener('click', function (ev) {
           var mv = ev.target.closest('[data-move]'), dl = ev.target.closest('[data-del]');
           if (mv) { t.status = mv.getAttribute('data-move'); save(); closePop(); refresh(); toast('Moved to ' + STATUS[t.status].n + '.'); }
-          if (dl) { var ok = confirm('Delete “' + t.title + '”? This cannot be undone.'); if (ok) { tasks = tasks.filter(function (x) { return x !== t; }); save(); closePop(); refresh(); toast('Task deleted.'); } else closePop(); }
+          if (dl) { var ok = confirm('Delete “' + t.title + '”? This cannot be undone.'); if (ok) { tasks = tasks.filter(function (x) { return x !== t; }); plDropTask(t.id); save(); closePop(); refresh(); toast('Task deleted.'); } else closePop(); }
         });
       });
     });
@@ -636,7 +662,7 @@
           if (e.key === 'Escape') box.remove();
           if (e.key === 'Enter') {
             var v = inp.value.trim(); if (!v) return;
-            var t = { id: 'n' + Date.now(), p: ctx.p === 'all' ? 'p1' : ctx.p, title: v, status: 'todo', priority: 'Medium', label: 'Design', who: DATA.me, due: 7, upd: 0, comments: 0, files: 0 };
+            var t = { id: uid('n'), p: ctx.p === 'all' ? 'p1' : ctx.p, title: v, status: 'todo', priority: 'Medium', label: 'Design', who: DATA.me, due: 7, upd: 0, comments: 0, files: 0 };
             setGroup(t, col.getAttribute('data-key')); tasks.push(t); save(); refresh(); toast('Task added.');
           }
         });
@@ -907,7 +933,7 @@
     drawDraftTask();
     $('#composer').addEventListener('submit', function (e) {
       e.preventDefault(); var v = inp.value.trim(); if (!v) return;
-      var m = { id: 'u' + Date.now(), who: DATA.me, ts: Date.now(), text: v }; if (chat.draftTask) m.task = chat.draftTask;
+      var m = { id: uid('u'), who: DATA.me, ts: Date.now(), text: v }; if (chat.draftTask) m.task = chat.draftTask;
       (cs.added[c.id] = cs.added[c.id] || []).push(m); saveChat(); chat.draftTask = ''; inp.value = ''; sync(); drawDraftTask(); drawMsgs(c); drawDetails(c); inp.focus(); renderSidebar();
     });
     $('#t-at').addEventListener('click', function () { inp.focus(); var pos = inp.selectionStart; inp.value = inp.value.slice(0, pos) + '@' + inp.value.slice(pos); inp.setSelectionRange(pos + 1, pos + 1); sync(); });
@@ -954,7 +980,7 @@
         });
         $('#th-form', t).addEventListener('submit', function (e) {
           e.preventDefault(); var v = inp2.value.trim(); if (!v) return;
-          (cs.threads[id] = cs.threads[id] || []).push({ id: 'r' + Date.now(), who: DATA.me, ts: Date.now(), text: v }); saveChat(); openThread(id); drawMsgs(c, false); $('#th-input').focus();
+          (cs.threads[id] = cs.threads[id] || []).push({ id: uid('r'), who: DATA.me, ts: Date.now(), text: v }); saveChat(); openThread(id); drawMsgs(c, false); $('#th-input').focus();
         });
         if (focus !== false) inp2.focus();
         var body = $('.th-body', t); body.scrollTop = body.scrollHeight;
@@ -973,7 +999,7 @@
       } else if (mk) {
         var msg = msgsOf(c).filter(function (x) { return x.id === mk.getAttribute('data-mk'); })[0];
         var title = msg.text.replace(/@[A-Za-z]+\s?/g, '').replace(/\s+/g, ' ').trim().slice(0, 70) || 'Follow up on a message';
-        var t = { id: 'n' + Date.now(), p: c.p || 'p1', title: title, status: 'todo', priority: 'Medium', label: 'Design', who: DATA.me, due: 3, upd: 0, comments: 0, files: 0 };
+        var t = { id: uid('n'), p: c.p || 'p1', title: title, status: 'todo', priority: 'Medium', label: 'Design', who: DATA.me, due: 3, upd: 0, comments: 0, files: 0 };
         tasks.push(t); save(); cs.taskOf[msg.id] = t.id; saveChat(); drawMsgs(c, false); drawDetails(c); renderSidebar(); toast('Task created from this message.');
       }
     });
@@ -1032,7 +1058,7 @@
       var desc = $('#nc-desc', m).value.trim() || 'Conversation about ' + v.replace(/-/g, ' ') + '.';
       var ch = { id: v, name: v, p: 'p1', pinned: $('#nc-pin', m).checked, unread: 0, desc: desc, members: mem, vis: priv ? 'private' : 'public', readonly: $('#nc-ro', m).checked, custom: true };
       cs.chans.push(ch); DATA.channels.push(ch);
-      (cs.added[v] = cs.added[v] || []).push({ id: 'w' + Date.now(), who: DATA.me, ts: Date.now(), text: 'Created this channel. ' + desc });
+      (cs.added[v] = cs.added[v] || []).push({ id: uid('w'), who: DATA.me, ts: Date.now(), text: 'Created this channel. ' + desc });
       cs.read[v] = 1; saveChat(); closeOverlay(); toast('#' + v + ' created.');
       setTimeout(function () { location.href = 'channel.html?c=' + encodeURIComponent(v); }, 350);
     }
@@ -1050,7 +1076,7 @@
   function fuOpen() { return fuAll().filter(function (f) { return fuState(f) === 'open'; }).length; }
   function fuTitle(t) { return t.replace(/@[A-Za-z]+\s?/g, '').replace(/\s+/g, ' ').replace(/\?$/, '').trim().slice(0, 70) || 'Follow up'; }
   function fuMake(f, extra) {
-    var t = { id: 'n' + Date.now(), p: (chanById(f.c) || {}).p || 'p1', title: extra || fuTitle(f.text), status: 'todo', priority: 'Medium', label: 'Design', who: DATA.me, due: 3, upd: 0, comments: 0, files: 0 };
+    var t = { id: uid('n'), p: (chanById(f.c) || {}).p || 'p1', title: extra || fuTitle(f.text), status: 'todo', priority: 'Medium', label: 'Design', who: DATA.me, due: 3, upd: 0, comments: 0, files: 0 };
     tasks.push(t); save(); return t;
   }
   function followupsModal() {
@@ -1173,7 +1199,7 @@
   var ps = { added: [], done: {}, shared: {}, sched: {}, removed: [], sugg: {}, applied: [], moved: {}, out: [] };
   try { var _p = JSON.parse(localStorage.getItem(KEY_PL)); if (_p) ps = { added: _p.added || [], done: _p.done || {}, shared: _p.shared || {}, sched: _p.sched || {}, removed: _p.removed || [], sugg: _p.sugg || {}, applied: _p.applied || [], moved: _p.moved || {}, out: _p.out || [] }; } catch (e) {}
   function savePl() { try { localStorage.setItem(KEY_PL, JSON.stringify(ps)); } catch (e) {} }
-  var pl = { day: 0, view: 'agenda', calM: 0, hide: {}, who: 'ala', rq: 'pending', rqp: 'all', insW: 0, wkWho: 'all', wkP: 'all', sel: null };
+  var pl = { day: 0, view: 'agenda', calM: 0, hide: {}, who: 'ala', rq: 'pending', rqp: 'all', insW: 0, wkWho: DATA.me, wkP: 'all', sel: null };
   var WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var KCOL = { task: '#f5a623', event: '#ec4899', focus: '#2DD4BF' };
   function tmin(h) { var a = h.split(':'); return +a[0] * 60 + +a[1]; }
@@ -1186,6 +1212,21 @@
       var mv = ps.moved[it.id]; if (!mv) return it;
       var o = {}; for (var k in it) o[k] = it[k]; o.day = mv.day; o.start = mv.start; return o;
     });
+  }
+  /* A deleted task must not stay in the planner as a generic "Task".
+     Its items are removed and listed as removed. */
+  function plDropTask(tid) {
+    var gone = [];
+    ps.added = ps.added.filter(function (it) {
+      if (it.tid !== tid) return true;
+      gone.push(it.id);
+      return false;
+    });
+    ps.removed = ps.removed.concat(gone);
+    DATA.planner = DATA.planner.filter(function (it) { return it.tid !== tid; });
+    ps.sched = ps.sched || {};
+    delete ps.sched[tid];
+    savePl();
   }
   function shIds(t) { return (t.sharedWith || []).map(function (x) { return x.id; }); }
   function schedInfo() { var m = {}; plAll().forEach(function (it) { if (it.kind === 'task' && it.tid && !it.rep) (m[it.tid] = m[it.tid] || []).push(it); }); return m; }
@@ -1202,9 +1243,17 @@
       return o;
     }).sort(function (a, b) { return a.s - b.s; });
   }
+  /* Is this planner item mine? An event with a list of people belongs to
+     the ones on the list; a task or a focus block belongs to me. */
+  function plIsMine(it) {
+    if (!it.who) return true;
+    var list = Array.isArray(it.who) ? it.who : [it.who];
+    return list.indexOf(DATA.me) >= 0;
+  }
+  /* The "My week" figures count only my own items, not everybody's. */
   function plStats(from, n) {
     var st = { min: 0, focus: 0, meet: 0, n: 0 };
-    for (var i = 0; i < n; i++) plItems(from + i).forEach(function (it) { st.min += it.dur; st.n++; if (it.kind === 'focus') st.focus += it.dur; if (it.kind === 'event') st.meet++; });
+    for (var i = 0; i < n; i++) plItems(from + i).filter(plIsMine).forEach(function (it) { st.min += it.dur; st.n++; if (it.kind === 'focus') st.focus += it.dur; if (it.kind === 'event') st.meet++; });
     return st;
   }
   function weekStart() { var wd = dateOf(0).getDay(); return -((wd + 6) % 7); }
@@ -1231,9 +1280,9 @@
     var sg = (ps.sugg && ps.sugg[x.id]) || { day: x.day == null ? 4 : x.day, start: x.start };
     ps.shared[x.id] = acc ? 'accepted' : 'declined';
     if (acc) {
-      var pj = DATA.projects.filter(function (p) { return p.name === x.project; })[0], nid = 'n' + Date.now();
+      var pj = DATA.projects.filter(function (p) { return p.name === x.project; })[0], nid = uid('n');
       tasks.push({ id: nid, p: pj ? pj.id : 'p1', title: x.title, status: 'todo', priority: 'Medium', label: 'Design', who: DATA.me, due: sg.day, upd: 0, comments: 0, files: 0 }); save();
-      if (sg.start) ps.added.push({ id: 'pe' + Date.now(), kind: 'task', tid: nid, day: sg.day, start: sg.start, dur: (x.dur || 1) * 60 });
+      if (sg.start) ps.added.push({ id: uid('pe'), kind: 'task', tid: nid, day: sg.day, start: sg.start, dur: (x.dur || 1) * 60 });
     }
     savePl(); renderSidebar(); if (ctx.page === 'planner') renderPlanner(); toast(acc ? 'Added to your tasks: ' + x.title : 'Request declined.');
   });
@@ -1291,7 +1340,9 @@
   /* Agenda = team schedule (workload heatmap + project bars) */
   var GCOL = 46, GN = 14, PRI_H = { High: 3, Medium: 2, Low: 1 }, SDOT = { todo: '#98a2b3', progress: '#6647f0', review: '#d98a00', done: '#078d3b' };
   function taskActive(t, off) { return working(off) && (t.due < 0 ? off === 0 : (off >= Math.max(0, t.due - 3) && off <= t.due)); }
-  function working(off) { var w = dateOf(off).getDay(); return w !== 0 && w !== 6; }
+  /* The weekend rule comes from the shared rules, so the planner, the
+     workload and the reports all treat Saturday and Sunday the same way. */
+  function working(off) { return RULES ? RULES.isWorkingDay(RULES.isoOf(off)) : (dateOf(off).getDay() !== 0 && dateOf(off).getDay() !== 6); }
   function monOf(off) { return off - ((dateOf(off).getDay() + 6) % 7); }
   function offOfDate(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return Math.round((x - dateOf(0)) / 864e5); }
   function loadMap(from) {
@@ -1584,8 +1635,8 @@
   function applySuggestion(b) {
     var id = b.getAttribute('data-ap'), tid = b.getAttribute('data-tid'), t = tid && taskById(tid), key = id + (tid || b.getAttribute('data-off') || '');
     if (id === 'mv' && t) { t.who = b.getAttribute('data-to'); save(); toast('Moved to ' + M(t.who).name.split(' ')[0] + '.'); }
-    else if (id === 'fc') { ps.added.push({ id: 'pf' + Date.now(), kind: 'focus', title: 'Focus time', day: +b.getAttribute('data-off'), start: hhmm(+b.getAttribute('data-s')), dur: 120 }); toast('Focus time added to your planner.'); }
-    else if (id === 'sp' && t) { var n2 = { id: 'n' + Date.now(), p: t.p, title: t.title + ' (part 2)', status: 'todo', priority: 'Low', label: t.label, who: t.who, due: t.due + 2, upd: 0, comments: 0, files: 0 }; t.title += ' (part 1)'; tasks.push(n2); save(); toast('Split into two tasks.'); }
+    else if (id === 'fc') { ps.added.push({ id: uid('pf'), kind: 'focus', title: 'Focus time', day: +b.getAttribute('data-off'), start: hhmm(+b.getAttribute('data-s')), dur: 120 }); toast('Focus time added to your planner.'); }
+    else if (id === 'sp' && t) { var n2 = { id: uid('n'), p: t.p, title: t.title + ' (part 2)', status: 'todo', priority: 'Low', label: t.label, who: t.who, due: t.due + 2, upd: 0, comments: 0, files: 0 }; t.title += ' (part 1)'; tasks.push(n2); save(); toast('Split into two tasks.'); }
     ps.applied = ps.applied || []; ps.applied.push(key); savePl(); renderPlanner();
   }
   document.addEventListener('change', function (e) {
@@ -1649,7 +1700,7 @@
     var kind = src.charAt(0), id = src.slice(2), msg;
     if (kind === 'u') {
       var t = taskById(id); if (!t) return;
-      ps.added.push({ id: 'pe' + Date.now(), kind: 'task', tid: t.id, day: off, start: hhmm(min), dur: Math.min(180, (PRI_H[t.priority] || 2) * 60) });
+      ps.added.push({ id: uid('pe'), kind: 'task', tid: t.id, day: off, start: hhmm(min), dur: Math.min(180, (PRI_H[t.priority] || 2) * 60) });
       msg = '“' + t.title + '” planned for ' + longDay(off).split(',')[0] + ' at ' + hhmm(min) + '.'; pl.sel = null;
     } else {
       var it = plAll().filter(function (x) { return x.id === id; })[0]; if (!it) return;
@@ -1707,7 +1758,7 @@
       var t = taskById(sel.value), names = ids.map(function (i) { return M(i).name.split(' ')[0]; }), label = names[0] + (ids.length > 1 ? ' +' + (ids.length - 1) : '');
       if (sw.checked) {
         var d = new Date(dEl.value + 'T00:00:00'), off = isNaN(d) ? Math.max(0, t.due) : Math.round((d - dateOf(0)) / 864e5);
-        ps.out.push({ id: 'o' + Date.now(), tid: t.id, to: ids, perm: perm, day: off, msg: msgEl.value.trim(), at: Date.now(), status: 'waiting' });
+        ps.out.push({ id: uid('o'), tid: t.id, to: ids, perm: perm, day: off, msg: msgEl.value.trim(), at: Date.now(), status: 'waiting' });
         savePl(); closeOverlay(); toast('Request sent to ' + label + '.'); pl.rq = 'sent'; pl.view = 'requests';
       } else {
         t.who = ids[0]; t.sharedWith = ids.slice(1).map(function (i) { return { id: i, perm: perm }; }); t.upd = 0; save(); savePl(); closeOverlay();
@@ -1756,7 +1807,7 @@
         if (t) { t.status = t.status === 'done' ? 'progress' : 'done'; save(); renderPlanner(); toast(t.status === 'done' ? 'Task completed.' : 'Task reopened.'); }
       } else if (act === 'sched') {
         var tt = taskById(a.getAttribute('data-id')), dm = +a.getAttribute('data-h') * 60, s0 = slotFor(pl.day, dm);
-        ps.added.push({ id: 'pe' + Date.now(), kind: 'task', tid: tt.id, day: pl.day, start: hhmm(s0), dur: dm }); savePl(); renderPlanner(); toast('Scheduled at ' + hhmm(s0) + '.');
+        ps.added.push({ id: uid('pe'), kind: 'task', tid: tt.id, day: pl.day, start: hhmm(s0), dur: dm }); savePl(); renderPlanner(); toast('Scheduled at ' + hhmm(s0) + '.');
       } else if (act === 'share') {
         shareModal({ tid: a.getAttribute('data-id') });
       } else if (act === 'outcancel') {
@@ -1765,7 +1816,7 @@
         var oo = ps.out.filter(function (o) { return o.id === a.getAttribute('data-id'); })[0], ot = oo && taskById(oo.tid);
         if (oo && ot) {
           ot.sharedWith = (ot.sharedWith || []).filter(function (x) { return oo.to.indexOf(x.id) < 0; }).concat(oo.to.map(function (i) { return { id: i, perm: oo.perm }; }));
-          if (!schedInfo()[ot.id]) { var dm = Math.min(180, (PRI_H[ot.priority] || 2) * 60); ps.added.push({ id: 'pe' + Date.now(), kind: 'task', tid: ot.id, day: oo.day, start: hhmm(slotFor(oo.day, dm)), dur: dm }); }
+          if (!schedInfo()[ot.id]) { var dm = Math.min(180, (PRI_H[ot.priority] || 2) * 60); ps.added.push({ id: uid('pe'), kind: 'task', tid: ot.id, day: oo.day, start: hhmm(slotFor(oo.day, dm)), dur: dm }); }
           oo.status = 'accepted'; save(); savePl(); renderSidebar(); renderPlanner(); toast(M(oo.to[0]).name.split(' ')[0] + ' accepted. “' + ot.title + '” is now in your shared agenda for ' + longDay(oo.day).split(',')[0] + '.');
         }
       } else if (act === 'rqundo') {
@@ -1790,7 +1841,7 @@
         var pop = openPop(a, '<div class="cap">Plan which task?</div>' + (cand.length ? cand.map(function (t) { return '<button type="button" data-mv="' + t.id + '">' + esc(t.title) + '</button>'; }).join('') : '<button type="button" disabled>No unplanned tasks</button>'));
         pop.addEventListener('click', function (ev) {
           var k = ev.target.closest('[data-mv]'); if (!k) return;
-          ps.added.push({ id: 'pe' + Date.now(), kind: 'task', tid: k.getAttribute('data-mv'), day: off, start: hhmm(s0), dur: 60 });
+          ps.added.push({ id: uid('pe'), kind: 'task', tid: k.getAttribute('data-mv'), day: off, start: hhmm(s0), dur: 60 });
           savePl(); closePop(); pl.day = off; renderSidebar(); renderPlanner(); toast('Task added to ' + dayWord(off) + ' at ' + hhmm(s0) + '.');
         });
       }
@@ -1869,9 +1920,9 @@
       var off = offOf(), s = tmin(sEl.value || '00:00'), en = tmin(eEl.value || '00:00');
       if (off === null) { dEl.focus(); return; }
       if (en <= s) { fieldErr(eEl, 'The end time must be after the start time.'); eEl.focus(); return; }
-      var it = { id: 'pe' + Date.now(), kind: kind, title: ttl, day: off, start: sEl.value, dur: en - s, rem: $('#ev-rem', m).value };
+      var it = { id: uid('pe'), kind: kind, title: ttl, day: off, start: sEl.value, dur: en - s, rem: $('#ev-rem', m).value };
       if (kind === 'event') { it.tag = 'Event'; it.who = [DATA.me].concat(Object.keys(people)); it.video = $('#ev-vid', m).checked; it.link = link; it.project = $('#ev-p', m).value; }
-      if (kind === 'task') { if (tk) it.tid = tk.id; else { var nt = { id: 'n' + Date.now(), p: $('#ev-p', m).value, title: ttl, status: 'todo', priority: 'Medium', label: 'Design', who: DATA.me, due: Math.max(0, off), upd: 0, comments: 0, files: 0 }; tasks.push(nt); save(); it.tid = nt.id; } }
+      if (kind === 'task') { if (tk) it.tid = tk.id; else { var nt = { id: uid('n'), p: $('#ev-p', m).value, title: ttl, status: 'todo', priority: 'Medium', label: 'Design', who: DATA.me, due: Math.max(0, off), upd: 0, comments: 0, files: 0 }; tasks.push(nt); save(); it.tid = nt.id; } }
       if (kind === 'focus') it.mute = $('#ev-mute', m).checked;
       var rp = $('#ev-rep', m).value; if (rp && kind !== 'task') it.rep = rp;
       ps.added.push(it); savePl(); closeOverlay();
@@ -2039,7 +2090,7 @@
       if (file.size > 100e6) { big++; return; }
       if (fUsed() + file.size > DATA.storage.totalGB * 1e9) { full++; return; }
       var k = fKind(file.name); fs.n++;
-      fs.added.unshift({ id: 'u' + Date.now() + '_' + fs.n, name: file.name, type: k[1], kind: k[0], by: DATA.me, p: fl.p !== 'all' ? fl.p : 'p1', size: fBytes(file.size), bytes: file.size, when: 'Just now', ago: 0, source: 'ProTask', src: 'protask', tid: null, folder: null, who: [DATA.me], ts: Date.now() });
+      fs.added.unshift({ id: uid('u') + '_' + fs.n, name: file.name, type: k[1], kind: k[0], by: DATA.me, p: fl.p !== 'all' ? fl.p : 'p1', size: fBytes(file.size), bytes: file.size, when: 'Just now', ago: 0, source: 'ProTask', src: 'protask', tid: null, folder: null, who: [DATA.me], ts: Date.now() });
       ok++;
     });
     e.target.value = ''; saveFs(); renderSidebar(); drawFiles(); $('.fl-stor') && ($('.fl-stor').outerHTML = filesHeadHTML().match(/<div class="fl-stor[\s\S]*?<\/button><\/div>/)[0]);
@@ -2214,7 +2265,7 @@
     m.querySelector('form').addEventListener('submit', function (e) {
       e.preventDefault(); var sel = $$('input:checked', m).map(function (i) { return pool[+i.value]; }), er = $('.cn-err', m);
       if (!sel.length) { er.textContent = 'Choose at least one folder to continue.'; er.style.display = 'block'; return; }
-      sel.forEach(function (p) { cn[src].folders.push({ id: 'c' + Date.now() + p[0].length, name: p[0], n: p[1], sync: true }); });
+      sel.forEach(function (p) { cn[src].folders.push({ id: uid('c') + p[0].length, name: p[0], n: p[1], sync: true }); });
       cn[src].on = true; saveCn(); closeOverlay(); renderConn(); toast(add ? sel.length + ' folder' + (sel.length > 1 ? 's' : '') + ' added.' : CNAME[src] + ' connected (demo account).');
     });
     openOverlay(m, 'input');
@@ -2462,7 +2513,7 @@
     if (bad) { up.sel = bad.id; drawUp(); var n = $('#up-name'); if (n) n.focus(); return; }
     var good = upGood(), proj = upProj(), ids = [];
     good.slice().reverse().forEach(function (it) {
-      fs.n++; var id = 'u' + Date.now() + '_' + fs.n; ids.push(id);
+      fs.n++; var id = uid('u') + '_' + fs.n; ids.push(id);
       fs.added.unshift({ id: id, name: it.name.trim() + it.ext, type: it.type, kind: it.kind, by: DATA.me, p: up.p, size: fBytes(it.size), bytes: it.size, when: 'Just now', ago: 0, source: it.src === 'drive' ? 'Google Drive' : 'ProTask', src: it.src, tid: it.task || null, folder: it.folder || null, who: it.vis === 'me' ? [DATA.me] : proj.members.slice(), tags: it.tags.slice(), ts: Date.now() });
     });
     up.done = true; saveFs(); try { sessionStorage.setItem('protask.files.toast', good.length + ' file' + (good.length === 1 ? '' : 's') + ' added to ' + proj.name + '.'); } catch (e) {}
@@ -2989,7 +3040,31 @@
   try { var _sv = JSON.parse(localStorage.getItem(SKEY)); if (_sv && _sv.profile && typeof _sv.profile === 'object') STK.forEach(function (k) { if (typeof _sv.profile[k] === 'string') sv.profile[k] = _sv.profile[k]; }); } catch (e) { }
   var NTL = { '0': 'On the day', '1d': '1 day before', '2d': '2 days before', '3d': '3 days before' }, NTD = { off: 'Off', mon9: 'Monday 09:00', fri17: 'Friday 17:00', sun18: 'Sunday 18:00' };
   try { var _nt = JSON.parse(localStorage.getItem(SKEY)); if (_nt && _nt.nt) { Object.keys(sv.nt.a).forEach(function (k) { if (typeof _nt.nt.a[k] === 'boolean') sv.nt.a[k] = _nt.nt.a[k]; }); Object.keys(sv.nt.e).forEach(function (k) { var v = _nt.nt.e[k]; if (k === 'digest' ? NTD[v] : typeof v === 'boolean') sv.nt.e[k] = v; }); if (NTL[_nt.nt.lead]) sv.nt.lead = _nt.nt.lead; } } catch (e) { }
-  function svSave() { try { localStorage.setItem(SKEY, JSON.stringify(sv)); return true; } catch (e) { return false; } }
+  function svSave() {
+    try {
+      // The preferences of the page are kept under their own name, so
+      // the server receives them the way it stores them.
+      var stored = { profile: sv.profile, nt: sv.nt, sec: sv.sec, preferences: prefsForServer() };
+      localStorage.setItem(SKEY, JSON.stringify(stored));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* The notification settings of the page, in the shape the server
+     stores them. */
+  function prefsForServer() {
+    return {
+      notifications: {
+        assign: sv.nt.a.assign,
+        due: sv.nt.a.due,
+        comment: sv.nt.a.comment,
+        status: sv.nt.a.status,
+        msg: sv.nt.a.msg,
+        invite: sv.nt.a.invite
+      },
+      digest: { frequency: sv.nt.e.digest, assign: sv.nt.e.assign, updates: sv.nt.e.updates }
+    };
+  }
   function settingsPanelHTML() {
     var item = function (k, ic, label) { return '<a class="pn-i' + (ctx.s === k ? ' is-active' : '') + '" href="settings.html?s=' + k + '"' + (ctx.s === k ? ' aria-current="page"' : '') + '>' + icon(ic, 18) + '<span class="pn-l">' + label + '</span></a>'; };
     return '<div class="pn-head"><h2>Settings</h2></div><div class="pn-scroll">' + item('profile', 'profile', 'Profile') + item('security', 'security', 'Account & security') + item('notifications', 'bell', 'Notifications') + item('preferences', 'filter', 'Preferences') + item('privacy', 'privacy', 'Privacy & data') +
@@ -3057,7 +3132,16 @@
     if (!svSave()) { STK.forEach(function (k) { sv.profile[k] = old[k]; }); $('#st-pe').textContent = 'The photo could not be saved because browser storage is full. Try a smaller image.'; toast('Profile not saved.'); return; }
     try { var pr = JSON.parse(localStorage.getItem('protask.profile')) || {}; pr.displayName = sv.profile.display; pr.name = sv.profile.full; localStorage.setItem('protask.profile', JSON.stringify(pr)); } catch (e) { }
     var me = $('.rail-me'); if (me) me.innerHTML = avatar(DATA.me, 38) + '<i class="st online"></i>';
-    pfInit(); renderSettings(); toast('Profile saved.');
+    pfInit(); renderSettings();
+    // The account is on the server, so the profile goes there too.
+    var api = window.ProTaskApi;
+    if (api && api.request) {
+      api.request('PATCH', '/auth/me', {
+        name: sv.profile.full, display_name: sv.profile.display, role_title: sv.profile.role,
+        field: sv.profile.role, location: sv.profile.loc, bio: sv.profile.bio
+      }).catch(function () { });
+    }
+    toast('Profile saved.');
   }
   window.addEventListener('beforeunload', function (e) { if (ctx.page === 'settings' && ctx.s === 'profile' && pfDirty()) { e.preventDefault(); e.returnValue = ''; } });
   document.addEventListener('input', function (e) { if (ctx.page !== 'settings' || !pf) return; var k = e.target.getAttribute && e.target.getAttribute('data-pf'); if (!k) return; pf[k] = e.target.value; if (e.target.getAttribute('aria-invalid') === 'true') pfShowErr(k); pfUI(); });
@@ -3212,6 +3296,40 @@
     }
   });
 
+  /* ---------- 7z. Reading the stores again ----------
+     The stores above are filled when the page loads. When the server
+     answers, the workspace it holds is newer than the browser copy, so
+     the stores are read again before the first draw. */
+  function reloadStores() {
+    try {
+      var t = JSON.parse(localStorage.getItem(KEY));
+      if (Array.isArray(t) && t.length) tasks = t;
+    } catch (e) {}
+
+    try {
+      var c = JSON.parse(localStorage.getItem(KEY_CHAT));
+      if (c) cs = { added: c.added || {}, react: c.react || {}, taskOf: c.taskOf || {}, read: c.read || {}, threads: c.threads || {}, chans: c.chans || [], fu: c.fu || { st: {}, task: {}, extra: [] }, nread: c.nread || [], nout: c.nout || [] };
+      cs.chans.forEach(function (c2) { if (!DATA.channels.some(function (x) { return x.id === c2.id; })) DATA.channels.push(c2); });
+    } catch (e) {}
+
+    try {
+      var pl = JSON.parse(localStorage.getItem(KEY_PL));
+      if (pl) ps = { added: pl.added || [], done: pl.done || {}, shared: pl.shared || {}, sched: pl.sched || {}, removed: pl.removed || [], sugg: pl.sugg || {}, applied: pl.applied || [], moved: pl.moved || {}, out: pl.out || [] };
+    } catch (e) {}
+
+    // The settings of the account come from the server.
+    try {
+      var _s = JSON.parse(localStorage.getItem(SKEY));
+      if (_s && _s.profile && typeof _s.profile === 'object') {
+        STK.forEach(function (k) { if (typeof _s.profile[k] === 'string') sv.profile[k] = _s.profile[k]; });
+      }
+      if (_s && _s.nt) {
+        Object.keys(sv.nt.a).forEach(function (k) { if (typeof _s.nt.a[k] === 'boolean') sv.nt.a[k] = _s.nt.a[k]; });
+        Object.keys(sv.nt.e).forEach(function (k) { var v = _s.nt.e[k]; if (k === 'digest' ? NTD[v] : typeof v === 'boolean') sv.nt.e[k] = v; });
+      }
+    } catch (e) {}
+  }
+
   /* ---------- 8. Start ---------- */
   function refresh() {
     renderSidebar();
@@ -3239,5 +3357,29 @@
     if (ctx.page === 'files' && qs.get('f')) { var pf0 = fById(qs.get('f')); if (pf0) { fl.sel = pf0.id; drawFiles(); fpOpen(pf0); } }
     var t = document.title; if (ctx.page === 'project') document.title = (P(ctx.p) || {}).name + ' · ProTask'; else if (ctx.page === 'channel') document.title = '#' + (chanById(ctx.c) || {}).name + ' · ProTask'; else if (ctx.page === 'chat') document.title = 'Chat · ProTask'; else if (ctx.page === 'planner') document.title = 'Planner · ProTask'; else if (ctx.page === 'files') document.title = 'Files · ProTask'; else if (ctx.page === 'connections') document.title = 'Connections · ProTask'; else if (ctx.page === 'connect') document.title = 'Connect · ProTask'; else if (ctx.page === 'upload') document.title = 'Upload files · ProTask'; else if (ctx.page === 'reports') document.title = 'Reports · ProTask'; else if (ctx.page === 'reports-member') document.title = 'Member performance · ProTask'; else if (ctx.page === 'reports-sprint') document.title = 'Sprint report · ProTask'; else if (ctx.page === 'reports-milestones') document.title = 'Milestones · ProTask'; else if (ctx.page === 'reports-activity') document.title = 'Activity log · ProTask'; else if (ctx.page === 'reports-export') document.title = 'Export reports · ProTask'; else if (ctx.page === 'settings') document.title = (STT[ctx.s] || 'Profile') + ' · Settings · ProTask'; else if (ctx.page === 'board') document.title = (ctx.mine ? 'My tasks' : 'Board') + ' · ProTask';
   }
-  start();
+  /* ---------- 9. Start ----------
+     When the API is there, the page waits for the workspace to arrive
+     from the server before the first draw. Without a server the page
+     starts straight away from the browser copy, as before. */
+  function startWithApi() {
+    var api = window.ProTaskApi;
+    if (!api || !api.boot) { start(); return; }
+    api.boot(DATA).then(function (data) {
+      // The server answered: read its copy of the stores again, so the
+      // first draw shows the database and not the browser.
+      if (data) reloadStores();
+      start();
+      if (data && api.online) {
+        // The page drew the server copy, so tell the user it is live.
+        var badge = document.querySelector('[data-live]');
+        if (badge) badge.textContent = 'Live';
+      }
+    }).catch(function () { start(); });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startWithApi);
+  } else {
+    startWithApi();
+  }
 })();
