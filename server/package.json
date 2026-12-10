@@ -1,0 +1,28 @@
+{
+  "name": "protask-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ProTask API — authentication, projects, tasks, chat, planner, files and reports for the ProTask platform.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.6"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "dev": "node --watch --env-file-if-exists=.env src/index.js",
+    "migrate": "node src/migrate.js",
+    "seed": "node db/seed.js",
+    "reset": "node src/migrate.js --reset && node db/seed.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.2.17",
+    "cookie-parser": "^1.4.7",
+    "express": "^4.21.2",
+    "pg": "^8.13.1",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "jsdom": "^31.1.0"
+  }
+}

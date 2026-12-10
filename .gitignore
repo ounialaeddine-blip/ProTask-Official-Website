@@ -1,0 +1,11 @@
+# The database of the development server and the installed packages.
+server/.pgdata/
+server/node_modules/
+server/.env
+
+# The system files of the editor.
+.DS_Store
+Thumbs.db
+
+# The files that are built.
+*.log
