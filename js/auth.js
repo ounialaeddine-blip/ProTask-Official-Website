@@ -44,21 +44,50 @@ function busy(button, isBusy, label) {
   if (label) button.textContent = isBusy ? 'Please wait…' : label;
 }
 
+/* When the server says no, the page still has to say something useful.
+   The answer is normally JSON with a message, but a proxy or a gateway
+   can answer with a page of HTML, and then the status is all there is. */
+function messageFor(status) {
+  if (status === 409) return 'An account already uses this e-mail address.';
+  if (status === 401) return 'E-mail or password is incorrect.';
+  if (status === 403) return 'The server refused this request (403).';
+  if (status === 429) return 'Too many attempts. Wait a minute and try again.';
+  if (status === 404) return 'The server did not find that (404).';
+  if (status >= 500) return `The server had a problem (${status}). Try again in a moment.`;
+  if (status === 0) return 'The server did not answer. Check your connection and try again.';
+  return `Something went wrong (${status}). Try again.`;
+}
+
 /* The API answers with JSON. Every error comes back the same way, so
    the page only has to read the message. */
 async function api(method, path, body) {
-  const res = await fetch(path, {
-    method,
-    credentials: 'same-origin',
-    headers: body ? { 'Content-Type': 'application/json' } : {},
-    body: body ? JSON.stringify(body) : undefined
-  });
-  let data = null;
-  try { data = await res.json(); } catch (e) { data = {}; }
+  let res;
+  try {
+    res = await fetch(path, {
+      method,
+      credentials: 'same-origin',
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined
+    });
+  } catch (e) {
+    // The request never reached the server.
+    const err = new Error('The server did not answer. Check your connection and try again.');
+    err.status = 0;
+    throw err;
+  }
+
+  // The body is read as text first: a gateway that answers with HTML
+  // must not hide the status behind a parsing error.
+  const text = await res.text();
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch (e) { data = {}; }
+
   if (!res.ok) {
-    const err = new Error(data.message || 'Something went wrong. Try again.');
+    const err = new Error(data.message || messageFor(res.status));
     err.code = data.error;
     err.status = res.status;
+    // The console keeps the details, so a problem can be followed.
+    console.warn('[protask]', method, path, '→', res.status, err.code || '(no code)');
     throw err;
   }
   return data;
@@ -170,7 +199,7 @@ if (registerForm) {
       window.location.href = 'onboarding.html';
     } catch (err) {
       busy(button, false, 'Create account');
-      if (err.code === 'email_taken') {
+      if (err.code === 'email_taken' || err.status === 409) {
         // The account exists: the screen offers to log in, and the
         // verification link can be sent again.
         document.querySelector('#verify-email').textContent = email.value.trim();
