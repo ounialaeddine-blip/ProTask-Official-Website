@@ -569,6 +569,7 @@
     get booted() { return state.booted; },
     get user() { return state.user; },
     get error() { return state.error; },
+    get errorStatus() { return state.error ? state.error.status : null; },
     get workspace() { return state.workspace; },
     get memberMap() { return state.memberToClient; },
 

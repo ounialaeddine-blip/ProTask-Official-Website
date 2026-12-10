@@ -20,16 +20,20 @@
       <img class="logo__mark" src="images/logo-mark00.svg" width="28" height="28" alt="">
       <span class="logo__text"></span>
     </a>
-    <p class="auth__step" id="step-count" aria-live="polite">Step 1 of 3</p>
+    <p class="auth__step" id="step-count" aria-live="polite">Step 1 of 4</p>
   </div>
 
   <div class="auth__main"><div class="auth__box">
-  <!-- Shown once, right after a new user has signed up and verified the email. All texts can be edited here. -->
+  <!-- Shown once, right after a new user has signed up. All texts can be edited here. -->
+  <div class="auth__alert" id="verify-note" hidden>
+    <strong>We sent you a verification link.</strong>
+    <span>Check <b id="verify-email">your inbox</b> and confirm your address. You can keep setting up your profile in the meantime.</span>
+  </div>
   <form id="onboarding-form" novalidate>
 
     <!-- STEP 1 -->
     <section class="step" data-step="1">
-      <span class="step-pill">Step 1 of 3</span>
+      <span class="step-pill">Step 1 of 4</span>
       <h1>Let’s build your profile</h1>
       <p class="auth__lead">Start with the basics. You can update these details later.</p>
       <div class="af"><label for="full-name">Full name</label><input id="full-name" name="fullName" type="text" autocomplete="name" placeholder="Your full name" readonly><p class="af__hint">Your full name comes from your account.</p></div>
@@ -40,7 +44,7 @@
 
     <!-- STEP 2 -->
     <section class="step" data-step="2" hidden>
-      <span class="step-pill">Step 2 of 3</span>
+      <span class="step-pill">Step 2 of 4</span>
       <h1>What do you do?</h1>
       <p class="auth__lead">Tell us a little about your work or studies.</p>
       <div class="af"><label for="who">I’m a</label>
@@ -60,7 +64,7 @@
 
     <!-- STEP 3 -->
     <section class="step" data-step="3" hidden>
-      <span class="step-pill">Step 3 of 3</span>
+      <span class="step-pill">Step 3 of 4</span>
       <h1>How do you work with your team?</h1>
       <p class="auth__lead">Help us make your workspace feel like yours.</p>
       <div class="af"><label for="role">Your role in a project</label>
@@ -73,7 +77,49 @@
           <option value="" disabled selected>Select your goal</option>
           <option>A school or university project</option><option>A student club</option><option>A startup or small team</option><option>A company team</option><option>My personal tasks</option>
         </select><p class="af__msg" role="alert"></p><p class="af__hint">Your project owner manages access and permissions.</p></div>
-      <button type="submit" class="btn btn--dark auth__btn" id="finish">Finish profile</button>
+      <button type="button" class="btn btn--dark auth__btn" data-next>Continue</button>
+      <button type="button" class="auth__back" data-back>Back</button>
+    </section>
+
+    <!-- STEP 4 -->
+    <section class="step" data-step="4" hidden>
+      <span class="step-pill">Step 4 of 4</span>
+      <h1>Get started with your team</h1>
+      <p class="auth__lead">Create a project of your own, or join one that already exists.</p>
+
+      <div class="pick" role="radiogroup" aria-label="How do you want to start">
+        <label class="pick__card">
+          <input type="radio" name="start" value="create" checked>
+          <span class="pick__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z"/><path d="M12 12v9M4 7.5 12 12l8-4.5"/></svg>
+          </span>
+          <b>Create a project</b>
+          <small>Start a new space for your team</small>
+        </label>
+        <label class="pick__card">
+          <input type="radio" name="start" value="join">
+          <span class="pick__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M8 10h8M8 14h5"/></svg>
+          </span>
+          <b>Join a project</b>
+          <small>Use an invitation link or code</small>
+        </label>
+      </div>
+
+      <div class="af" id="create-box">
+        <label for="project-name">Project name</label>
+        <input id="project-name" name="projectName" type="text" autocomplete="off" placeholder="Website redesign">
+        <p class="af__hint">You can change it, and invite your team, later.</p>
+      </div>
+
+      <div class="af" id="join-box" hidden>
+        <label for="invite-code">Invitation link or code</label>
+        <input id="invite-code" name="inviteCode" type="text" autocomplete="off" placeholder="Paste your invitation here">
+        <p class="af__msg" role="alert"></p>
+      </div>
+
+      <p class="af__msg" id="project-error" role="alert"></p>
+      <button type="submit" class="btn btn--dark auth__btn" id="finish">Go to my workspace</button>
       <button type="button" class="auth__back" data-back>Back</button>
     </section>
   </form>

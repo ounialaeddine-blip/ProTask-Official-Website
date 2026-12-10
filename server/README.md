@@ -43,6 +43,8 @@ The suite covers the rules, the API, the browser bridge and the pages:
 | `test/production.test.js` | Files, settings, connections, sessions, pagination, idempotency, structured logs |
 | `test/bridge.test.js` | The bridge between the pages and the API, in a small fake browser |
 | `test/pages.test.js` | The 27 pages, opened in a headless DOM with the API running |
+| `test/onboarding.test.js` | The way a new account starts: registration, profile, invitations |
+| `test/journey.test.js` | The whole way a person takes, in a fake browser: register, set up, join |
 
 Every test gets its own database in a temporary folder, so the tests never touch
 the development data.
@@ -105,7 +107,7 @@ Every answer has the same shape. An error is always:
 
 | Method | Path | What it does |
 | --- | --- | --- |
-| `POST` | `/api/auth/register` | Creates an account and sends the verification |
+| `POST` | `/api/auth/register` | Creates an account, signs it in and sends the verification |
 | `POST` | `/api/auth/login` | Signs in, sets the session cookie |
 | `POST` | `/api/auth/logout` | Ends the session |
 | `GET` | `/api/auth/me` | The signed-in person |
@@ -117,6 +119,14 @@ Every answer has the same shape. An error is always:
 | `POST` | `/api/auth/logout-all` | Closes every other session |
 | `GET` | `/api/sessions` | The sessions of the account |
 | `DELETE` | `/api/sessions/:id` | Closes one session |
+
+### Invitations
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| `GET` | `/api/invitations/preview?token=…` | Shows the project and the role, without joining |
+| `POST` | `/api/invitations/accept` | Joins the project with the code of the invitation |
+| `GET` | `/api/invitations/pending` | The invitations that are waiting for the person |
 
 ### The workspace
 
@@ -261,6 +271,36 @@ prototype keeps working from the browser. There is a test for that.
 | `NODE_ENV` | — | `production` hides the stack traces |
 
 ---
+
+## The way a new account starts
+
+The order is the same everywhere, in the pages and in the API:
+
+```
+register.html ──▶ onboarding.html ──▶ dashboard.html
+                       │
+                       ├─ 1. who you are      (the account)
+                       ├─ 2. what you do      (the account)
+                       ├─ 3. how you work     (the account)
+                       └─ 4. your project     (the workspace)
+```
+
+* **The registration signs the person in.** `POST /api/auth/register` creates
+  the account, creates the session, sets the cookie and returns the token, so
+  the onboarding starts right away.
+* **The onboarding saves as it goes.** Every step writes to `PATCH
+  /api/auth/me`, and the last step creates the project with `POST
+  /api/projects` — or joins one with `POST /api/invitations/accept`.
+* **The account is marked as ready.** The last step sets
+  `onboarding_done`, and from then on the pages open the dashboard.
+* **The login reads that state.** `POST /api/auth/login` answers with the
+  person, and the page sends them to the dashboard when `onboarding_done` is
+  true, and to the onboarding when it is not.
+* **The e-mail is confirmed later.** The address can be confirmed at any
+  time; it does not stop the onboarding.
+
+A person who is not signed in and opens a workspace page is sent to the login
+page. A person whose profile is not finished is sent to the onboarding.
 
 ## The shape of the code
 

@@ -36,12 +36,11 @@
 </section>
 <section class="state" data-state="verify" hidden>
 <div class="badge-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.8 7.8L12 13.2l8.2-5.4"/></svg></div>
-<h1>Check your inbox</h1>
-<p class="auth__lead">We sent a verification link to <strong id="verify-email">name@school.tn</strong>. It expires in 24 hours. Verify your email before you create a project.</p>
+<h1 id="verify-title">Check your inbox</h1>
+<p class="auth__lead" id="verify-lead">We sent a verification link to <strong id="verify-email">name@school.tn</strong>. <span id="verify-extra">It expires in 24 hours. You can set up your profile straight away and confirm your address later.</span></p>
 
-
-<p class="auth__note"><a href="onboarding.html">I verified my email Demo</a></p>
-
+<p class="auth__note"><a href="onboarding.html" id="to-onboarding">Continue to my profile</a></p>
+<p class="auth__note"><a href="login.html" id="have-account" hidden>I already have an account — log in</a></p>
 
 <button type="button" class="btn auth__btn auth__btn--light" id="resend">Resend email</button>
 <p class="auth__note">You can resend in 60 seconds. The number of resends is limited.</p>

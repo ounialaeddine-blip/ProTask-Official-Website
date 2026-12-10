@@ -24,7 +24,9 @@ const root = path.join(here, '..', '..');
    Open a page with the API running.
    ------------------------------------------------------------------ */
 async function openPage(page, server, token) {
-  const html = fs.readFileSync(path.join(root, page), 'utf8');
+  // The page may carry a query string, like "invite.html?token=...".
+  const file = page.split('?')[0];
+  const html = fs.readFileSync(path.join(root, file), 'utf8');
   const errors = [];
 
   const virtualConsole = new VirtualConsole();
@@ -210,4 +212,116 @@ test('the prototype keeps working without a server', async (t) => {
   const text = window.document.getElementById('app').textContent;
   assert.ok(text.length > 200, 'the dashboard still drew something');
   assert.deepEqual(errors, [], 'no script failed without a server');
+});
+
+/* ------------------------------------------------------------------
+   The pages a new account goes through
+   ------------------------------------------------------------------ */
+
+// A navigation that jsdom cannot do is not a failure of the page.
+function realErrors(errors) {
+  return errors.filter((e) => !/Not implemented: navigation/i.test(e));
+}
+
+test('the onboarding shows the four steps to a person who just signed up', async (t) => {
+  const server = await startTestServer(t);
+
+  // A brand new account: registered, signed in, profile not ready.
+  const res = await globalThis.fetch(`${server.url}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Nadia Belkacem',
+      email: `page-onboarding-${Date.now()}@example.com`,
+      password: 'a-very-long-password',
+      acceptedTerms: true
+    })
+  });
+  assert.equal(res.status, 201);
+  const token = (await res.json()).token;
+
+  const page = await openPage('onboarding.html', server, token);
+  const doc = page.document;
+
+  assert.deepEqual(realErrors(page.errors), [], 'no script failed on the onboarding');
+  assert.equal(doc.querySelectorAll('.step').length, 4, 'the onboarding has four steps');
+  assert.equal(doc.querySelector('#step-count').textContent, 'Step 1 of 4');
+  assert.equal(doc.querySelector('[data-step="1"]').hidden, false, 'the first step is shown');
+  assert.equal(doc.querySelector('[data-step="2"]').hidden, true, 'the other steps are hidden');
+
+  // The name comes from the account, and the e-mail is not confirmed yet.
+  assert.equal(doc.querySelector('#full-name').value, 'Nadia Belkacem');
+  assert.equal(doc.querySelector('#verify-note').hidden, false, 'the page says the e-mail is on its way');
+
+  // The fourth step offers a project to create or to join.
+  assert.equal(doc.querySelector('[data-step="4"]').hidden, true);
+  assert.ok(doc.querySelector('input[name=start][value=create]'), 'a project can be created');
+  assert.ok(doc.querySelector('input[name=start][value=join]'), 'a project can be joined');
+  assert.equal(doc.querySelector('#join-box').hidden, true, 'the join field is hidden at first');
+});
+
+test('the onboarding sends a person whose profile is ready to the dashboard', async (t) => {
+  const server = await startTestServer(t);
+  const token = await signIn(server);
+
+  const page = await openPage('onboarding.html', server, token);
+  assert.deepEqual(realErrors(page.errors), [], 'no script failed on the onboarding');
+  // jsdom cannot navigate, but the page must have asked for the dashboard.
+  assert.ok(
+    page.errors.some((e) => /Not implemented: navigation/i.test(e)),
+    'the page tried to go to the dashboard'
+  );
+});
+
+test('the invitation page shows the project before the person joins', async (t) => {
+  const server = await startTestServer(t);
+  const token = await signIn(server);
+
+  // The owner sends an invitation.
+  const projects = await globalThis.fetch(`${server.url}/api/projects`, {
+    headers: { Authorization: `Bearer ${token}` }
+  }).then((r) => r.json());
+  const project = projects.projects[0];
+
+  const invite = await globalThis.fetch(`${server.url}/api/projects/${project.id}/invites`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ email: 'ala.eddine@gmail.com', role: 'member' })
+  }).then((r) => r.json());
+
+  const page = await openPage(`invite.html?token=${encodeURIComponent(invite.token)}`, server, token);
+  const doc = page.document;
+
+  assert.deepEqual(realErrors(page.errors), [], 'no script failed on the invitation page');
+  assert.equal(doc.querySelector('#invite-state').hidden, false, 'the invitation is shown');
+  assert.equal(doc.querySelector('#signin-state').hidden, true, 'the sign-in form is not shown');
+  assert.equal(doc.querySelector('#invite-project').textContent, project.name);
+  assert.equal(doc.querySelector('#invite-role').textContent, 'member');
+});
+
+test('the invitation page asks a person who is not signed in to log in', async (t) => {
+  const server = await startTestServer(t);
+
+  const page = await openPage('invite.html?token=whatever', server, 'no-token-here');
+  const doc = page.document;
+
+  assert.deepEqual(realErrors(page.errors), [], 'no script failed on the invitation page');
+  assert.equal(doc.querySelector('#signin-state').hidden, false, 'the sign-in form is shown');
+  assert.equal(doc.querySelector('#invite-state').hidden, true, 'the invitation is not shown');
+});
+
+test('the login and the registration pages load their scripts', async (t) => {
+  const server = await startTestServer(t);
+  const token = await signIn(server);
+
+  for (const page of ['login.html', 'register.html', 'forgot-password.html', 'reset-password.html']) {
+    const opened = await openPage(page, server, token);
+    assert.deepEqual(realErrors(opened.errors), [], `no script failed on ${page}`);
+  }
+});
+
+test('the registration page no longer offers the demo verification link', async () => {
+  const html = fs.readFileSync(path.join(root, 'register.html'), 'utf8');
+  assert.ok(!/I verified my email/i.test(html), 'the demo verification link is gone');
+  assert.ok(html.includes('Continue to my profile'), 'the page sends the person to the onboarding');
 });

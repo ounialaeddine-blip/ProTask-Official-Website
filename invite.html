@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join a project – ProTask</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@650;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/auth.css">
+</head>
+<body class="auth-body">
+<main class="auth">
+<div class="auth__side">
+  <div class="auth__top">
+    <a href="index.html" class="logo" aria-label="ProTask home">
+      <img class="logo__mark" src="images/logo-mark00.svg" width="28" height="28" alt="">
+      <span class="logo__text"></span>
+    </a>
+    <div class="auth__switch"><span>New to ProTask?</span><a class="btn" href="register.html">Create account</a></div>
+  </div>
+  <div class="auth__main"><div class="auth__box">
+
+<!-- The invitation was opened. The project is waiting. -->
+<div id="invite-state" hidden>
+  <h1>You have been invited</h1>
+  <p class="auth__lead" id="invite-text">Accept the invitation to join the project.</p>
+  <div class="af"><label>Project</label><p class="invite-project" id="invite-project">—</p></div>
+  <div class="af"><label>Your role</label><p class="invite-project" id="invite-role">—</p></div>
+  <p class="af__msg" id="invite-error" role="alert"></p>
+  <button type="button" class="btn btn--dark auth__btn" id="accept">Join the project</button>
+  <p class="auth__note"><a class="auth__link" href="dashboard.html">Go to my workspace</a></p>
+</div>
+
+<!-- The invitation is opened, but the person is not signed in. -->
+<div id="signin-state" hidden>
+  <h1>Sign in to accept</h1>
+  <p class="auth__lead">You need an account to join the project. The invitation is kept while you log in.</p>
+  <div class="af"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" placeholder="name@school.tn" required><p class="af__msg" role="alert"></p></div>
+  <div class="af af--pw"><label for="password">Password</label><div class="af__wrap"><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required><button type="button" class="af__show" aria-pressed="false">Show</button></div><p class="af__msg" role="alert"></p></div>
+  <div class="auth__alert" id="login-alert" role="alert"><strong>Email or password is incorrect.</strong><span>Check them and try again.</span></div>
+  <button type="button" class="btn btn--dark auth__btn" id="signin">Log in and join</button>
+  <p class="auth__note">No account yet? <a class="auth__link" href="register.html">Create one</a> — the invitation stays with you.</p>
+</div>
+
+<!-- The link is not usable. -->
+<div id="broken-state" hidden>
+  <h1>This invitation is not valid</h1>
+  <p class="auth__lead" id="broken-text">The link may have expired, or it may have been used already. Ask the project owner for a new one.</p>
+  <p class="auth__note"><a class="auth__link" href="dashboard.html">Go to my workspace</a></p>
+</div>
+
+  </div></div>
+  <div class="auth__foot">
+    <ul class="auth__legal"><li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html">Terms of use</a></li><li><a href="cookies.html">Cookie policy</a></li></ul>
+    <div class="auth__lang" role="group" aria-label="Language"><button type="button" aria-pressed="true">English</button><button type="button" aria-pressed="false">Français</button></div>
+  </div>
+</div>
+<aside class="brand" aria-hidden="true">
+  <div>
+    <span class="brand__tag"><i></i>Built for student and startup teams</span>
+    <h2>The one workspace for every team project</h2>
+    <p>Boards, deadlines, messages and files in one place, so nobody has to ask what is happening.</p>
+  </div>
+  <div class="brand__card">
+    <h3>Website redesign · Sprint 3</h3>
+    <div class="brand__row">Write user stories<span class="brand__pill brand__pill--soon">3 days left</span></div>
+    <div class="brand__row">Login page design<span class="brand__pill brand__pill--late">Overdue</span></div>
+    <div class="brand__row">REST API routes<span class="brand__pill brand__pill--ok">On track</span></div>
+  </div>
+</aside>
+</main>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/invite.js"></script>
+</body>
+</html>

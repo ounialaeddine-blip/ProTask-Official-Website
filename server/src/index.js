@@ -26,6 +26,7 @@ import { bootstrapRouter } from './routes/bootstrap.js';
 import { router as filesRouter } from './routes/files.js';
 import { router as settingsRouter } from './routes/settings.js';
 import { router as reportsRouter } from './routes/reports.js';
+import { router as invitationsRouter } from './routes/invitations.js';
 
 export function createApp() {
   const app = express();
@@ -70,6 +71,7 @@ export function createApp() {
   app.use('/api', filesRouter);
   app.use('/api', settingsRouter);
   app.use('/api', reportsRouter);
+  app.use('/api', invitationsRouter);
 
   // Anything that is not an API call is a page of the prototype.
   app.use(express.static(config.staticRoot, { extensions: ['html'], index: 'index.html' }));
