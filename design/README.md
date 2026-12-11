@@ -120,6 +120,20 @@ their place while moving between Profile, Security, Notifications, Preferences a
 Deletion is deliberately a two-step action everywhere: the account screen asks for the
 password, and the project screen warns that archiving is reversible while deleting is not.
 
+## 7. Whiteboard — `whiteboard/`
+
+A free canvas inside a project, for the thinking that does not fit a task. The board
+opens in the workspace shell, so the project navigation never disappears; the canvas
+holds real objects — task cards, files, sticky notes — that link back to the database.
+
+| File | Screen |
+|---|---|
+| `whiteboard-01-priority-mapping.png` | Priority Mapping — a 2×2 matrix (impact × effort) with a task card, a linked file, sticky notes and a floating tool palette |
+
+Design principle kept throughout: the canvas is not a drawing toy. Every object is a
+record — a task card is a task, a file card is a file, a sticky note is a comment on the
+project — so the board and the database never drift apart.
+
 ## CdC coverage
 
 | Requirement | Covered in |
@@ -134,6 +148,7 @@ password, and the project screen warns that archiving is reversible while deleti
 | Project health score | `reports/reports-01-hub.png` |
 | AI assistant | dashboard, planner, files, reports |
 | French / English | Every screen keeps the language switch in the account pages |
+| Priority mapping / whiteboard | `whiteboard/whiteboard-01-priority-mapping.png` |
 
 ## Rebuild notes for implementation
 
@@ -143,3 +158,5 @@ password, and the project screen warns that archiving is reversible while deleti
   in-place panels (never a new page).
 - Every state in these concepts is a static prototype — the real product needs a
   backend for accounts, projects, tasks, messages and file integrations.
+- The whiteboard keeps the workspace shell and adds one canvas view. Objects are
+  positioned by the server, so the board looks the same for everyone in the project.
