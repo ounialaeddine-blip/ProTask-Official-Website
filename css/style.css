@@ -520,3 +520,62 @@ section[id]{scroll-margin-top:96px}
 .note .icon{color:var(--purple);width:16px;height:16px;flex:none;margin-top:1px}
 .note b{display:block;color:var(--ink);font-weight:600;margin-bottom:1px}
 @media (max-width:700px){.board__meta{display:none}.board__cols{grid-template-columns:1fr}}
+
+
+/* =========================================================
+   12. TOOL ECOSYSTEM (landing page)
+   ========================================================= */
+.ecosystem{padding-top:76px;padding-bottom:76px;background:linear-gradient(180deg,#fff 0%,#faf9ff 100%)}
+.ecosystem__head{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:56px}
+.ecosystem__copy{max-width:480px}
+.ecosystem__eyebrow{display:inline-flex;align-items:center;gap:9px;margin-bottom:18px;color:#6b59ca;font:600 11px/1 var(--font-text);letter-spacing:.12em}
+.ecosystem__eyebrow span{width:7px;height:7px;border-radius:50%;background:#6b59ca;box-shadow:0 0 0 4px #eeeaff}
+.ecosystem__copy h2{margin:0;font:700 clamp(34px,4vw,48px)/1.1 var(--font-title);letter-spacing:-1.8px}
+.ecosystem__copy h2 span{color:#8a80b7}
+.ecosystem__copy p{margin:18px 0 0;max-width:440px;color:var(--grey);font-size:16px;line-height:27px}
+.ecosystem__visual{position:relative;min-height:390px;display:grid;place-items:center;isolation:isolate}
+.ecosystem__orbit{position:absolute;left:50%;top:50%;border:1px dashed #dcd7f3;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+.ecosystem__orbit--one{width:300px;height:300px}
+.ecosystem__orbit--two{width:430px;height:430px;border-color:#e9e6f5}
+.ecosystem__hub{position:relative;z-index:2;width:150px;height:150px;border:1px solid #e7e3f7;border-radius:30px;background:rgba(255,255,255,.96);box-shadow:0 22px 60px -28px rgba(77,57,158,.38);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}
+.ecosystem__hub img{width:34px;height:34px}
+.ecosystem__hub strong{font:700 18px/1 var(--font-title);letter-spacing:-.5px}
+.ecosystem__hub small{font-size:10px;color:var(--grey)}
+.ecosystem__node{position:absolute;z-index:3;min-width:128px;padding:11px 13px 10px 48px;border:1px solid #eceaf2;border-radius:14px;background:rgba(255,255,255,.96);box-shadow:0 12px 30px -22px rgba(30,25,60,.32)}
+.ecosystem__node b{display:block;font:600 12px/1.2 var(--font-text);color:var(--ink)}
+.ecosystem__node small{display:block;margin-top:4px;font-size:10px;color:#858391}
+.ecosystem__glyph{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:27px;height:27px;border-radius:8px;display:grid;place-items:center;font:700 13px/1 var(--font-title)}
+.glyph--ai{background:#fff0e9;color:#d97757;font-size:19px}
+.glyph--docs{background:#eaf2ff;color:#2871c8}
+.glyph--sheets{background:#e8f6ed;color:#16834a}
+.glyph--cloud{background:#e9f2ff;color:#347bd0;font-size:20px}
+.glyph--chat{background:#f0ebff;color:#6b52ce;font-size:18px;letter-spacing:1px}
+.ecosystem__node--ai{left:50%;top:0;transform:translateX(-50%)}
+.ecosystem__node--docs{right:0;top:25%}
+.ecosystem__node--sheets{right:5%;bottom:8%}
+.ecosystem__node--cloud{left:0;bottom:12%}
+.ecosystem__node--chat{left:0;top:22%}
+.ecosystem__bottom{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-top:30px;padding:18px 22px;border:1px solid #e9e6f2;border-radius:14px;background:rgba(255,255,255,.75)}
+.ecosystem__bottom>span{font:600 10px/1.3 var(--font-text);letter-spacing:.1em;color:#8a849d}
+.ecosystem__bottom>div{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.ecosystem__bottom b{font:600 12px/1 var(--font-text);color:#555166}
+.ecosystem__bottom i{width:4px;height:4px;border-radius:50%;background:#b5acd9}
+@media(max-width:900px){
+  .ecosystem__head{grid-template-columns:1fr;gap:28px}
+  .ecosystem__copy{max-width:650px;margin:0 auto;text-align:center}
+  .ecosystem__visual{min-height:370px}
+  .ecosystem__bottom{flex-direction:column;text-align:center}
+}
+@media(max-width:520px){
+  .ecosystem{padding-top:48px;padding-bottom:48px}
+  .ecosystem__copy h2{font-size:34px;letter-spacing:-1.2px}
+  .ecosystem__copy p{font-size:15px;line-height:24px}
+  .ecosystem__visual{min-height:340px;transform:scale(.86);margin:-18px -22px}
+  .ecosystem__orbit--two{width:390px;height:390px}
+  .ecosystem__node{min-width:116px;padding-left:43px}
+  .ecosystem__node--docs{right:-2px}
+  .ecosystem__node--sheets{right:0}
+  .ecosystem__node--cloud,.ecosystem__node--chat{left:-2px}
+  .ecosystem__bottom{padding:16px 12px}
+  .ecosystem__bottom>div{justify-content:center;gap:9px}
+}
