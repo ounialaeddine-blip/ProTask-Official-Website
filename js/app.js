@@ -3358,37 +3358,49 @@
     var t = document.title; if (ctx.page === 'project') document.title = (P(ctx.p) || {}).name + ' · ProTask'; else if (ctx.page === 'channel') document.title = '#' + (chanById(ctx.c) || {}).name + ' · ProTask'; else if (ctx.page === 'chat') document.title = 'Chat · ProTask'; else if (ctx.page === 'planner') document.title = 'Planner · ProTask'; else if (ctx.page === 'files') document.title = 'Files · ProTask'; else if (ctx.page === 'connections') document.title = 'Connections · ProTask'; else if (ctx.page === 'connect') document.title = 'Connect · ProTask'; else if (ctx.page === 'upload') document.title = 'Upload files · ProTask'; else if (ctx.page === 'reports') document.title = 'Reports · ProTask'; else if (ctx.page === 'reports-member') document.title = 'Member performance · ProTask'; else if (ctx.page === 'reports-sprint') document.title = 'Sprint report · ProTask'; else if (ctx.page === 'reports-milestones') document.title = 'Milestones · ProTask'; else if (ctx.page === 'reports-activity') document.title = 'Activity log · ProTask'; else if (ctx.page === 'reports-export') document.title = 'Export reports · ProTask'; else if (ctx.page === 'settings') document.title = (STT[ctx.s] || 'Profile') + ' · Settings · ProTask'; else if (ctx.page === 'board') document.title = (ctx.mine ? 'My tasks' : 'Board') + ' · ProTask';
   }
   /* ---------- 9. Start ----------
-     When the API is there, the page waits for the workspace to arrive
-     from the server before the first draw. Without a server the page
-     starts straight away from the browser copy, as before. */
+     The dashboard is a protected page. Render it only after the backend
+     confirms the session and returns the user's workspace. */
+  function showSessionError() {
+    root = document.getElementById('app');
+    if (!root) return;
+    root.innerHTML =
+      '<main role="alert" style="max-width:560px;margin:12vh auto;padding:32px;font:16px/1.6 system-ui,sans-serif;color:#20202a">' +
+      '<h1 style="margin:0 0 12px">We could not verify your session</h1>' +
+      '<p style="margin:0 0 20px">ProTask could not connect to the server. Check your connection and try again. Your workspace has not been loaded.</p>' +
+      '<button type="button" id="session-retry" style="padding:10px 16px;cursor:pointer">Try again</button> ' +
+      '<a href="login.html" style="margin-left:12px">Back to sign in</a></main>';
+    var retry = document.getElementById('session-retry');
+    if (retry) retry.addEventListener('click', function () { location.reload(); });
+  }
+
   function startWithApi() {
     var api = window.ProTaskApi;
-    if (!api || !api.boot) { start(); return; }
+    if (!api || !api.boot) {
+      showSessionError();
+      return;
+    }
 
     api.boot(DATA).then(function (data) {
-      // No answer from the API. When the server refused the request,
-      // the person is not signed in and the login page is waiting.
       if (!data) {
-        if (api.errorStatus === 401) { location.replace('login.html'); return; }
-        start();          // offline: the prototype still works
+        if (api.errorStatus === 401) {
+          location.replace('login.html');
+          return;
+        }
+        showSessionError();
         return;
       }
-      // The workspace needs a profile that is finished. Anything else
-      // goes to the onboarding.
-      if (data.user && !data.user.onboarding_done) {
-        location.replace('onboarding.html');
-        return;
-      }
-      // The server answered: read its copy of the stores again, so the
-      // first draw shows the database and not the browser.
+
+      // Existing users can access the dashboard even if they have not
+      // completed the optional profile setup flow.
       reloadStores();
       start();
       if (api.online) {
-        // The page drew the server copy, so tell the user it is live.
         var badge = document.querySelector('[data-live]');
         if (badge) badge.textContent = 'Live';
       }
-    }).catch(function () { start(); });
+    }).catch(function () {
+      showSessionError();
+    });
   }
 
   if (document.readyState === 'loading') {
