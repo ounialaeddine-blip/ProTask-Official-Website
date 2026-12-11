@@ -129,6 +129,8 @@ holds real objects — task cards, files, sticky notes — that link back to the
 | File | Screen |
 |---|---|
 | `whiteboard-01-priority-mapping.png` | Priority Mapping — a 2×2 matrix (impact × effort) with a task card, a linked file, sticky notes and a floating tool palette |
+| `whiteboard-02-sprint-retrospective.png` | Sprint retrospective — three framed columns (went well / to improve / action items) fed by an AI theme summary |
+| `whiteboard-03-user-journey-map.png` | User journey map — five connected stage cards, friction notes and an activation metric |
 
 Design principle kept throughout: the canvas is not a drawing toy. Every object is a
 record — a task card is a task, a file card is a file, a sticky note is a comment on the
