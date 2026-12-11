@@ -93,11 +93,7 @@ async function api(method, path, body) {
   return data;
 }
 
-// Where a person goes once they are signed in: the dashboard, or the
-// onboarding when the profile is not ready yet.
-function homeFor(user) {
-  return user && user.onboarding_done ? 'dashboard.html' : 'onboarding.html';
-}
+// Sign-in is for existing accounts: after authentication, go straight to the dashboard.
 
 // show / hide password buttons
 document.querySelectorAll('.af__show').forEach((btn) => {
@@ -148,7 +144,7 @@ if (loginForm) {
       });
       // The session cookie is set by the server, so the pages find the
       // person straight away.
-      window.location.href = homeFor(data.user);
+      window.location.href = 'dashboard.html';
     } catch (err) {
       busy(button, false, 'Log in');
       alertBox.classList.add('is-visible');
