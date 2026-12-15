@@ -7,25 +7,6 @@
   'use strict';
 
   /* ---------- 1. Helpers ---------- */
-  /* The business rules live in shared/rules.js, the same file the API
-     server uses, so the dashboard, the planner and the reports can never
-     disagree. */
-  var RULES = window.ProTaskRules;
-
-  /* A unique id. Date.now() alone could repeat when two actions happen
-     in the same millisecond. */
-  function uid(prefix) { return RULES ? RULES.uid(prefix) : (prefix || 'id') + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8); }
-
-  /* A page task -> the shape the shared rules expect. */
-  function ruleTask(t) {
-    return {
-      status: t.status,
-      priority: t.priority,
-      due_date: RULES.isoOf(t.due),
-      updated_at: new Date(Date.now() - (t.upd || 0) * 86400000).toISOString()
-    };
-  }
-
   /* Our own icon set (icons/sprite.svg, injected by js/app-icons.js). Left = name used in this file, right = icon id in the sprite. */
   var ICONS = {
     home: 'dashboard', tasks: 'task', inbox: 'notifications', bell: 'notifications', chat: 'chat', calendar: 'due-date', clock: 'due-date',
@@ -42,13 +23,11 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
-  function M(id) { return DATA.members.filter(function (m) { return m.id === id; })[0] || { id: id, name: id || 'Unassigned', color: '#98a2b3', role: '' }; }
+  function M(id) { return DATA.members.filter(function (m) { return m.id === id; })[0] || { id: id, name: id, color: '#98a2b3', role: '' }; }
   function P(id) { return DATA.projects.filter(function (p) { return p.id === id; })[0]; }
-  function initialsFL(n) { var w = String(n || '').trim().split(/\s+/).filter(Boolean); return ((w[0] || 'A')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); }
-  /* A task can have nobody assigned to it, so the name is never
-     assumed to be there. */
-  function initials(n) { return String(n || '').replace(/\./g, '').split(' ').filter(Boolean).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); }
-  var sv = { profile: { full: 'Ala eddine Ouni', display: 'Ala', role: 'Project lead', loc: '', bio: 'Engineering student building ProTask.', photo: '' }, nt: { a: { assign: true, due: true, comment: true, status: false, msg: true, invite: true }, lead: '1d', e: { digest: 'mon9', assign: true, updates: false } } };
+  function initialsFL(n) { var w = n.trim().split(/\s+/).filter(Boolean); return ((w[0] || 'A')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); }
+  function initials(n) { return n.replace(/\./g, '').split(' ').map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); }
+  var sv = { profile: { full: 'Ala eddine Ouni', display: 'Ala', role: 'Project lead', loc: '', bio: 'Engineering student building ProTask.', photo: '' }, pr: { lang: 'en', theme: 'light', accent: 'purple', wk: 'mon', from: '09:00', to: '17:00', days: [1, 1, 1, 1, 1, 0, 0], dense: false, ids: true }, pv: { ai: false }, pj: {}, nt: { a: { assign: true, due: true, comment: true, status: false, msg: true, invite: true }, lead: '1d', e: { digest: 'mon9', assign: true, updates: false } } };
   function avatar(id, size) {
     var m = M(id); size = size || 28;
     if (id === DATA.me) { m = { id: m.id, name: sv.profile.full || m.name, color: m.color }; if (sv.profile.photo) return '<span class="avatar" title="' + esc(m.name) + '" style="width:' + size + 'px;height:' + size + 'px;background:' + m.color + '"><img src="' + sv.profile.photo + '" alt=""></span>'; }
@@ -113,22 +92,19 @@
     };
   }
   /* Health score, CdC formula: 100 - 50R - 30A - 20C */
-  /* Health score: 100 minus 12 per overdue task minus 6 per task at
-     risk. This is the shared rule, so the dashboard shows exactly what
-     the Reports pages show. */
   function health(ts) {
     var o = open(ts);
-    if (!o.length) return { score: 100, R: 0, A: 0, C: 0, atRisk: [], over: [], late: [], overdue: 0, atRiskCount: 0 };
-    var h = RULES.healthScore(o.map(ruleTask));
-    var late = o.filter(function (t) { return RULES.isOverdue(ruleTask(t)); });
-    var risk = o.filter(function (t) { return RULES.isAtRisk(ruleTask(t)); });
+    if (!o.length) return { score: 100, R: 0, A: 0, C: 0, atRisk: [], over: [] };
+    var late = o.filter(function (t) { return t.due < 0; });
+    var risk = o.filter(function (t) { return t.due <= 2 && t.upd >= 3; });
     var per = {};
     o.forEach(function (t) { per[t.who] = (per[t.who] || 0) + 1; });
     var ids = Object.keys(per), avg = o.length / ids.length;
     var over = ids.filter(function (i) { return per[i] > 8 || per[i] > 1.5 * avg; });
-    return { score: h.score, R: h.overdue / o.length, A: h.atRisk / o.length, C: over.length / ids.length, late: late, atRisk: risk, over: over, overdue: h.overdue, atRiskCount: h.atRisk };
+    var R = late.length / o.length, A = risk.length / o.length, C = over.length / ids.length;
+    return { score: Math.max(0, Math.round(100 - 50 * R - 30 * A - 20 * C)), R: R, A: A, C: C, late: late, atRisk: risk, over: over };
   }
-  function reading(s) { return s >= 80 ? { t: 'On track', c: '#078d3b', b: 'b-green' } : s >= 60 ? { t: 'To watch', c: '#d98a00', b: 'b-amber' } : { t: 'At risk', c: '#c62a2f', b: 'b-red' }; }
+  function reading(s) { return s >= 70 ? { t: 'On track', c: '#078d3b', b: 'b-green' } : s >= 45 ? { t: 'To watch', c: '#d98a00', b: 'b-amber' } : { t: 'At risk', c: '#c62a2f', b: 'b-red' }; }
   function firstName() {
     var n = '';
     try { var pr = JSON.parse(localStorage.getItem('protask.profile')); n = pr && (pr.displayName || pr.display || pr.name) || ''; } catch (e) {}
@@ -155,6 +131,7 @@
       it('inbox', 'Inbox', { act: 'inbox', dot: unread > 0 }) +
       it('chat', 'Chat', { href: 'chat.html', on: ctx.page === 'chat' || ctx.page === 'channel', dot: chatUnread() > 0 }) +
       it('folder', 'Files', { href: 'files.html', on: /^(files|connections|connect|upload)$/.test(ctx.page) }) +
+      it('whiteboard', 'Boards', { href: 'whiteboard.html', on: ctx.page === 'whiteboard' }) +
       it('users', 'Teams', { act: 'teams' }) +
       it('reports', 'Reports', { href: 'reports.html', on: /^reports/.test(ctx.page) }) +
       '<div class="rail-sp"></div>' +
@@ -167,6 +144,7 @@
     if (ctx.page === 'settings') return settingsPanelHTML();
     if (/^(files|connections|connect|upload)$/.test(ctx.page)) return filesPanelHTML();
     if (/^reports/.test(ctx.page)) return rpPanelHTML();
+    if (ctx.page === 'whiteboard') return window.PTWB.panel();
     if (ctx.page === 'channel') return (chanById(ctx.c) || {}).type === 'dm' ? dmPanelHTML() : chatPanelHTML();
     var unread = unreadCount(), onProject = ctx.page === 'project' || ctx.page === 'chat' || (ctx.page === 'board' && !ctx.mine);
     var priorities = open(tasks).filter(function (t) { return t.who === DATA.me && t.due <= 0; }).length;
@@ -317,7 +295,7 @@
       if (!title.value.trim()) { fieldErr(title, 'Give the task a title so your team knows what to do.'); title.focus(); return; }
       var d = new Date($('#nt-due', m).value + 'T00:00:00'), t0 = dateOf(0);
       var off = isNaN(d) ? 7 : Math.round((d - t0) / 864e5);
-      var nt = { id: uid('n'), p: $('#nt-p', m).value, title: title.value.trim(), status: pre.status || 'todo', priority: $('#nt-pr', m).value, label: 'Design', who: $('#nt-who', m).value, due: off, upd: 0, comments: 0, files: 0 };
+      var nt = { id: 'n' + Date.now(), p: $('#nt-p', m).value, title: title.value.trim(), status: pre.status || 'todo', priority: $('#nt-pr', m).value, label: 'Design', who: $('#nt-who', m).value, due: off, upd: 0, comments: 0, files: 0 };
       tasks.push(nt); if (pre.after) pre.after(nt);
       save(); closeOverlay(); refresh(); toast('Task created.');
     });
@@ -512,9 +490,7 @@
   }
 
   /* ---------- 6. Project overview ---------- */
-  /* The filter of the project page. It is not called "pf", because
-     the settings form already uses that name further down. */
-  var pfilter = { who: '' };
+  var pf = { who: '' };
   function projectTabs(p, active) {
     var tabs = [['Overview', 'grid', 'project.html?p=' + p.id], ['Board', 'board', 'board.html?p=' + p.id], ['List', 'list', 'board.html?p=' + p.id + '&view=list'], ['Calendar', 'calendar'], ['Chat', 'chat', 'chat.html?p=' + p.id], ['Files', 'folder', 'files.html?p=' + p.id], ['Reports', 'reports', 'reports.html?p=' + p.id]];
     return '<div class="tabs" role="tablist">' + tabs.map(function (t) {
@@ -529,7 +505,7 @@
       '<div class="right">' + stack(p.members, 5, 32) + '<button class="btn btn--line" type="button" data-act="toast" data-msg="Sharing links come with the backend.">' + icon('share', 18) + 'Share</button></div></div>' +
       projectTabs(p, active);
   }
-  function filteredTasks(p) { return tasksOf(p).filter(function (t) { return !pfilter.who || t.who === pfilter.who; }); }
+  function filteredTasks(p) { return tasksOf(p).filter(function (t) { return !pf.who || t.who === pf.who; }); }
   function previewCard(t) {
     var done = t.status === 'done';
     return '<div class="pcard ' + (done ? 'is-done' : '') + '"><div class="t"><button class="chk" type="button" data-done="' + t.id + '" role="checkbox" aria-checked="' + done + '" aria-label="Mark ' + esc(t.title) + ' as ' + (done ? 'not done' : 'done') + '">' + (done ? icon('check', 12) : '') + '</button><span>' + esc(t.title) + '</span></div>' +
@@ -539,7 +515,7 @@
   function renderProject() {
     var p = P(ctx.p) || DATA.projects[0]; ctx.p = p.id;
     var ts = filteredTasks(p.id), allTs = tasksOf(p.id);
-    var memberOpts = '<option value="">All assignees</option>' + p.members.map(function (m) { return '<option value="' + m + '"' + (pfilter.who === m ? ' selected' : '') + '>' + esc(M(m).name) + '</option>'; }).join('');
+    var memberOpts = '<option value="">All assignees</option>' + p.members.map(function (m) { return '<option value="' + m + '"' + (pf.who === m ? ' selected' : '') + '>' + esc(M(m).name) + '</option>'; }).join('');
     var cols = ['todo', 'progress', 'review'].map(function (k) {
       var list = ts.filter(function (t) { return t.status === k; });
       return '<div class="pcol"><h4><i class="sb-dot" style="background:' + STATUS[k].c + ';border-radius:50%"></i>' + STATUS[k].n + ' <em>' + list.length + '</em></h4>' + (list.slice(0, 4).map(previewCard).join('') || '<p class="empty" style="padding:8px 0">No tasks</p>') + '</div>';
@@ -554,12 +530,12 @@
     }).join('') || '<p class="empty">No activity yet.</p>';
     pageEl.innerHTML = projectHead(p, 'Overview') +
       '<div class="filters"><label class="sr" for="pf-who">Assignee</label><select class="sel" id="pf-who">' + memberOpts + '</select><button class="btn btn--line" type="button" data-act="toast" data-msg="Advanced filters come with the backend.">' + icon('filter', 18) + 'Filters</button><button class="btn btn--dark" type="button" data-act="newtask" style="margin-left:auto">' + icon('plus', 18) + 'New task</button></div>' +
-      kpisHTML(ts.length || pfilter.who ? ts : allTs) +
+      kpisHTML(ts.length || pf.who ? ts : allTs) +
       '<div class="grid row-p-main"><section class="card" aria-labelledby="pb"><div class="card-h"><h2 id="pb">Board</h2><a class="more" href="board.html?p=' + p.id + '">Open full board ' + icon('right', 14) + '</a></div><div class="preview-cols">' + cols + '</div></section>' +
       '<div style="display:grid;gap:16px"><section class="card" aria-labelledby="pd"><div class="card-h"><h2 id="pd">Deadlines</h2><span class="badge b-grey">' + stats(ts).late + ' late</span></div>' + dl + '</section>' +
       '<section class="card" aria-labelledby="pa"><div class="card-h"><h2 id="pa">Activity</h2></div>' + act + '</section></div></div>' +
       '<div class="grid" style="grid-template-columns:1fr 1fr">' + '<section class="card" aria-labelledby="ph2"><div class="card-h"><h2 id="ph2">Project health</h2></div>' + gaugeHTML(health(allTs)) + '</section>' + aiBox(p.id) + '</div>';
-    $('#pf-who').addEventListener('change', function (e) { pfilter.who = e.target.value; renderProject(); });
+    $('#pf-who').addEventListener('change', function (e) { pf.who = e.target.value; renderProject(); });
     $$('[data-done]').forEach(function (b) {
       b.addEventListener('click', function () {
         var t = tasks.filter(function (x) { return x.id === b.getAttribute('data-done'); })[0];
@@ -582,7 +558,7 @@
     var showP = ctx.p === 'all';
     return '<article class="tcard ' + (t.status === 'done' ? 'is-done' : '') + '" draggable="true" tabindex="0" data-id="' + t.id + '" aria-label="' + esc(t.title) + ', ' + STATUS[t.status].n + '">' +
       '<button class="menu-btn" type="button" data-menu="' + t.id + '" data-pop aria-haspopup="menu" aria-label="Actions for ' + esc(t.title) + '">' + icon('more', 18) + '</button>' +
-      '<h4>' + esc(t.title) + '</h4><div><span class="lbl l-' + t.label + '">' + esc(t.label) + '</span>' + (showP ? ' <span class="badge b-grey" style="margin-left:4px">' + esc(P(t.p).name) + '</span>' : '') + '</div>' +
+      '<h4>' + (sv.pr.ids && /^t\d+$/.test(t.id) ? '<span class="tid">PT-' + t.id.slice(1) + '</span>' : '') + esc(t.title) + '</h4><div><span class="lbl l-' + t.label + '">' + esc(t.label) + '</span>' + (showP ? ' <span class="badge b-grey" style="margin-left:4px">' + esc(P(t.p).name) + '</span>' : '') + '</div>' +
       '<div class="meta"><span class="' + (isLate(t) ? 'late' : '') + '">' + icon('clock', 14) + dueLabel(t) + '</span><span class="flag ' + t.priority + '">' + icon('flag', 14) + t.priority + '</span></div>' +
       '<div class="foot"><div class="meta"><span>' + icon('comment', 14) + t.comments + '</span><span>' + icon('clip', 14) + t.files + '</span></div>' + avatar(t.who, 26) + '</div></article>';
   }
@@ -648,7 +624,7 @@
         pop.addEventListener('click', function (ev) {
           var mv = ev.target.closest('[data-move]'), dl = ev.target.closest('[data-del]');
           if (mv) { t.status = mv.getAttribute('data-move'); save(); closePop(); refresh(); toast('Moved to ' + STATUS[t.status].n + '.'); }
-          if (dl) { var ok = confirm('Delete “' + t.title + '”? This cannot be undone.'); if (ok) { tasks = tasks.filter(function (x) { return x !== t; }); plDropTask(t.id); save(); closePop(); refresh(); toast('Task deleted.'); } else closePop(); }
+          if (dl) { var ok = confirm('Delete “' + t.title + '”? This cannot be undone.'); if (ok) { tasks = tasks.filter(function (x) { return x !== t; }); save(); closePop(); refresh(); toast('Task deleted.'); } else closePop(); }
         });
       });
     });
@@ -662,7 +638,7 @@
           if (e.key === 'Escape') box.remove();
           if (e.key === 'Enter') {
             var v = inp.value.trim(); if (!v) return;
-            var t = { id: uid('n'), p: ctx.p === 'all' ? 'p1' : ctx.p, title: v, status: 'todo', priority: 'Medium', label: 'Design', who: DATA.me, due: 7, upd: 0, comments: 0, files: 0 };
+            var t = { id: 'n' + Date.now(), p: ctx.p === 'all' ? 'p1' : ctx.p, title: v, status: 'todo', priority: 'Medium', label: 'Design', who: DATA.me, due: 7, upd: 0, comments: 0, files: 0 };
             setGroup(t, col.getAttribute('data-key')); tasks.push(t); save(); refresh(); toast('Task added.');
           }
         });
@@ -933,7 +909,7 @@
     drawDraftTask();
     $('#composer').addEventListener('submit', function (e) {
       e.preventDefault(); var v = inp.value.trim(); if (!v) return;
-      var m = { id: uid('u'), who: DATA.me, ts: Date.now(), text: v }; if (chat.draftTask) m.task = chat.draftTask;
+      var m = { id: 'u' + Date.now(), who: DATA.me, ts: Date.now(), text: v }; if (chat.draftTask) m.task = chat.draftTask;
       (cs.added[c.id] = cs.added[c.id] || []).push(m); saveChat(); chat.draftTask = ''; inp.value = ''; sync(); drawDraftTask(); drawMsgs(c); drawDetails(c); inp.focus(); renderSidebar();
     });
     $('#t-at').addEventListener('click', function () { inp.focus(); var pos = inp.selectionStart; inp.value = inp.value.slice(0, pos) + '@' + inp.value.slice(pos); inp.setSelectionRange(pos + 1, pos + 1); sync(); });
@@ -980,7 +956,7 @@
         });
         $('#th-form', t).addEventListener('submit', function (e) {
           e.preventDefault(); var v = inp2.value.trim(); if (!v) return;
-          (cs.threads[id] = cs.threads[id] || []).push({ id: uid('r'), who: DATA.me, ts: Date.now(), text: v }); saveChat(); openThread(id); drawMsgs(c, false); $('#th-input').focus();
+          (cs.threads[id] = cs.threads[id] || []).push({ id: 'r' + Date.now(), who: DATA.me, ts: Date.now(), text: v }); saveChat(); openThread(id); drawMsgs(c, false); $('#th-input').focus();
         });
         if (focus !== false) inp2.focus();
         var body = $('.th-body', t); body.scrollTop = body.scrollHeight;
@@ -999,7 +975,7 @@
       } else if (mk) {
         var msg = msgsOf(c).filter(function (x) { return x.id === mk.getAttribute('data-mk'); })[0];
         var title = msg.text.replace(/@[A-Za-z]+\s?/g, '').replace(/\s+/g, ' ').trim().slice(0, 70) || 'Follow up on a message';
-        var t = { id: uid('n'), p: c.p || 'p1', title: title, status: 'todo', priority: 'Medium', label: 'Design', who: DATA.me, due: 3, upd: 0, comments: 0, files: 0 };
+        var t = { id: 'n' + Date.now(), p: c.p || 'p1', title: title, status: 'todo', priority: 'Medium', label: 'Design', who: DATA.me, due: 3, upd: 0, comments: 0, files: 0 };
         tasks.push(t); save(); cs.taskOf[msg.id] = t.id; saveChat(); drawMsgs(c, false); drawDetails(c); renderSidebar(); toast('Task created from this message.');
       }
     });
@@ -1058,7 +1034,7 @@
       var desc = $('#nc-desc', m).value.trim() || 'Conversation about ' + v.replace(/-/g, ' ') + '.';
       var ch = { id: v, name: v, p: 'p1', pinned: $('#nc-pin', m).checked, unread: 0, desc: desc, members: mem, vis: priv ? 'private' : 'public', readonly: $('#nc-ro', m).checked, custom: true };
       cs.chans.push(ch); DATA.channels.push(ch);
-      (cs.added[v] = cs.added[v] || []).push({ id: uid('w'), who: DATA.me, ts: Date.now(), text: 'Created this channel. ' + desc });
+      (cs.added[v] = cs.added[v] || []).push({ id: 'w' + Date.now(), who: DATA.me, ts: Date.now(), text: 'Created this channel. ' + desc });
       cs.read[v] = 1; saveChat(); closeOverlay(); toast('#' + v + ' created.');
       setTimeout(function () { location.href = 'channel.html?c=' + encodeURIComponent(v); }, 350);
     }
@@ -1076,7 +1052,7 @@
   function fuOpen() { return fuAll().filter(function (f) { return fuState(f) === 'open'; }).length; }
   function fuTitle(t) { return t.replace(/@[A-Za-z]+\s?/g, '').replace(/\s+/g, ' ').replace(/\?$/, '').trim().slice(0, 70) || 'Follow up'; }
   function fuMake(f, extra) {
-    var t = { id: uid('n'), p: (chanById(f.c) || {}).p || 'p1', title: extra || fuTitle(f.text), status: 'todo', priority: 'Medium', label: 'Design', who: DATA.me, due: 3, upd: 0, comments: 0, files: 0 };
+    var t = { id: 'n' + Date.now(), p: (chanById(f.c) || {}).p || 'p1', title: extra || fuTitle(f.text), status: 'todo', priority: 'Medium', label: 'Design', who: DATA.me, due: 3, upd: 0, comments: 0, files: 0 };
     tasks.push(t); save(); return t;
   }
   function followupsModal() {
@@ -1199,7 +1175,7 @@
   var ps = { added: [], done: {}, shared: {}, sched: {}, removed: [], sugg: {}, applied: [], moved: {}, out: [] };
   try { var _p = JSON.parse(localStorage.getItem(KEY_PL)); if (_p) ps = { added: _p.added || [], done: _p.done || {}, shared: _p.shared || {}, sched: _p.sched || {}, removed: _p.removed || [], sugg: _p.sugg || {}, applied: _p.applied || [], moved: _p.moved || {}, out: _p.out || [] }; } catch (e) {}
   function savePl() { try { localStorage.setItem(KEY_PL, JSON.stringify(ps)); } catch (e) {} }
-  var pl = { day: 0, view: 'agenda', calM: 0, hide: {}, who: 'ala', rq: 'pending', rqp: 'all', insW: 0, wkWho: DATA.me, wkP: 'all', sel: null };
+  var pl = { day: 0, view: 'agenda', calM: 0, hide: {}, who: 'ala', rq: 'pending', rqp: 'all', insW: 0, wkWho: 'all', wkP: 'all', sel: null };
   var WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var KCOL = { task: '#f5a623', event: '#ec4899', focus: '#2DD4BF' };
   function tmin(h) { var a = h.split(':'); return +a[0] * 60 + +a[1]; }
@@ -1212,21 +1188,6 @@
       var mv = ps.moved[it.id]; if (!mv) return it;
       var o = {}; for (var k in it) o[k] = it[k]; o.day = mv.day; o.start = mv.start; return o;
     });
-  }
-  /* A deleted task must not stay in the planner as a generic "Task".
-     Its items are removed and listed as removed. */
-  function plDropTask(tid) {
-    var gone = [];
-    ps.added = ps.added.filter(function (it) {
-      if (it.tid !== tid) return true;
-      gone.push(it.id);
-      return false;
-    });
-    ps.removed = ps.removed.concat(gone);
-    DATA.planner = DATA.planner.filter(function (it) { return it.tid !== tid; });
-    ps.sched = ps.sched || {};
-    delete ps.sched[tid];
-    savePl();
   }
   function shIds(t) { return (t.sharedWith || []).map(function (x) { return x.id; }); }
   function schedInfo() { var m = {}; plAll().forEach(function (it) { if (it.kind === 'task' && it.tid && !it.rep) (m[it.tid] = m[it.tid] || []).push(it); }); return m; }
@@ -1243,17 +1204,9 @@
       return o;
     }).sort(function (a, b) { return a.s - b.s; });
   }
-  /* Is this planner item mine? An event with a list of people belongs to
-     the ones on the list; a task or a focus block belongs to me. */
-  function plIsMine(it) {
-    if (!it.who) return true;
-    var list = Array.isArray(it.who) ? it.who : [it.who];
-    return list.indexOf(DATA.me) >= 0;
-  }
-  /* The "My week" figures count only my own items, not everybody's. */
   function plStats(from, n) {
     var st = { min: 0, focus: 0, meet: 0, n: 0 };
-    for (var i = 0; i < n; i++) plItems(from + i).filter(plIsMine).forEach(function (it) { st.min += it.dur; st.n++; if (it.kind === 'focus') st.focus += it.dur; if (it.kind === 'event') st.meet++; });
+    for (var i = 0; i < n; i++) plItems(from + i).forEach(function (it) { st.min += it.dur; st.n++; if (it.kind === 'focus') st.focus += it.dur; if (it.kind === 'event') st.meet++; });
     return st;
   }
   function weekStart() { var wd = dateOf(0).getDay(); return -((wd + 6) % 7); }
@@ -1280,9 +1233,9 @@
     var sg = (ps.sugg && ps.sugg[x.id]) || { day: x.day == null ? 4 : x.day, start: x.start };
     ps.shared[x.id] = acc ? 'accepted' : 'declined';
     if (acc) {
-      var pj = DATA.projects.filter(function (p) { return p.name === x.project; })[0], nid = uid('n');
+      var pj = DATA.projects.filter(function (p) { return p.name === x.project; })[0], nid = 'n' + Date.now();
       tasks.push({ id: nid, p: pj ? pj.id : 'p1', title: x.title, status: 'todo', priority: 'Medium', label: 'Design', who: DATA.me, due: sg.day, upd: 0, comments: 0, files: 0 }); save();
-      if (sg.start) ps.added.push({ id: uid('pe'), kind: 'task', tid: nid, day: sg.day, start: sg.start, dur: (x.dur || 1) * 60 });
+      if (sg.start) ps.added.push({ id: 'pe' + Date.now(), kind: 'task', tid: nid, day: sg.day, start: sg.start, dur: (x.dur || 1) * 60 });
     }
     savePl(); renderSidebar(); if (ctx.page === 'planner') renderPlanner(); toast(acc ? 'Added to your tasks: ' + x.title : 'Request declined.');
   });
@@ -1340,9 +1293,7 @@
   /* Agenda = team schedule (workload heatmap + project bars) */
   var GCOL = 46, GN = 14, PRI_H = { High: 3, Medium: 2, Low: 1 }, SDOT = { todo: '#98a2b3', progress: '#6647f0', review: '#d98a00', done: '#078d3b' };
   function taskActive(t, off) { return working(off) && (t.due < 0 ? off === 0 : (off >= Math.max(0, t.due - 3) && off <= t.due)); }
-  /* The weekend rule comes from the shared rules, so the planner, the
-     workload and the reports all treat Saturday and Sunday the same way. */
-  function working(off) { return RULES ? RULES.isWorkingDay(RULES.isoOf(off)) : (dateOf(off).getDay() !== 0 && dateOf(off).getDay() !== 6); }
+  function working(off) { return !!sv.pr.days[(dateOf(off).getDay() + 6) % 7]; }
   function monOf(off) { return off - ((dateOf(off).getDay() + 6) % 7); }
   function offOfDate(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return Math.round((x - dateOf(0)) / 864e5); }
   function loadMap(from) {
@@ -1635,8 +1586,8 @@
   function applySuggestion(b) {
     var id = b.getAttribute('data-ap'), tid = b.getAttribute('data-tid'), t = tid && taskById(tid), key = id + (tid || b.getAttribute('data-off') || '');
     if (id === 'mv' && t) { t.who = b.getAttribute('data-to'); save(); toast('Moved to ' + M(t.who).name.split(' ')[0] + '.'); }
-    else if (id === 'fc') { ps.added.push({ id: uid('pf'), kind: 'focus', title: 'Focus time', day: +b.getAttribute('data-off'), start: hhmm(+b.getAttribute('data-s')), dur: 120 }); toast('Focus time added to your planner.'); }
-    else if (id === 'sp' && t) { var n2 = { id: uid('n'), p: t.p, title: t.title + ' (part 2)', status: 'todo', priority: 'Low', label: t.label, who: t.who, due: t.due + 2, upd: 0, comments: 0, files: 0 }; t.title += ' (part 1)'; tasks.push(n2); save(); toast('Split into two tasks.'); }
+    else if (id === 'fc') { ps.added.push({ id: 'pf' + Date.now(), kind: 'focus', title: 'Focus time', day: +b.getAttribute('data-off'), start: hhmm(+b.getAttribute('data-s')), dur: 120 }); toast('Focus time added to your planner.'); }
+    else if (id === 'sp' && t) { var n2 = { id: 'n' + Date.now(), p: t.p, title: t.title + ' (part 2)', status: 'todo', priority: 'Low', label: t.label, who: t.who, due: t.due + 2, upd: 0, comments: 0, files: 0 }; t.title += ' (part 1)'; tasks.push(n2); save(); toast('Split into two tasks.'); }
     ps.applied = ps.applied || []; ps.applied.push(key); savePl(); renderPlanner();
   }
   document.addEventListener('change', function (e) {
@@ -1700,7 +1651,7 @@
     var kind = src.charAt(0), id = src.slice(2), msg;
     if (kind === 'u') {
       var t = taskById(id); if (!t) return;
-      ps.added.push({ id: uid('pe'), kind: 'task', tid: t.id, day: off, start: hhmm(min), dur: Math.min(180, (PRI_H[t.priority] || 2) * 60) });
+      ps.added.push({ id: 'pe' + Date.now(), kind: 'task', tid: t.id, day: off, start: hhmm(min), dur: Math.min(180, (PRI_H[t.priority] || 2) * 60) });
       msg = '“' + t.title + '” planned for ' + longDay(off).split(',')[0] + ' at ' + hhmm(min) + '.'; pl.sel = null;
     } else {
       var it = plAll().filter(function (x) { return x.id === id; })[0]; if (!it) return;
@@ -1758,7 +1709,7 @@
       var t = taskById(sel.value), names = ids.map(function (i) { return M(i).name.split(' ')[0]; }), label = names[0] + (ids.length > 1 ? ' +' + (ids.length - 1) : '');
       if (sw.checked) {
         var d = new Date(dEl.value + 'T00:00:00'), off = isNaN(d) ? Math.max(0, t.due) : Math.round((d - dateOf(0)) / 864e5);
-        ps.out.push({ id: uid('o'), tid: t.id, to: ids, perm: perm, day: off, msg: msgEl.value.trim(), at: Date.now(), status: 'waiting' });
+        ps.out.push({ id: 'o' + Date.now(), tid: t.id, to: ids, perm: perm, day: off, msg: msgEl.value.trim(), at: Date.now(), status: 'waiting' });
         savePl(); closeOverlay(); toast('Request sent to ' + label + '.'); pl.rq = 'sent'; pl.view = 'requests';
       } else {
         t.who = ids[0]; t.sharedWith = ids.slice(1).map(function (i) { return { id: i, perm: perm }; }); t.upd = 0; save(); savePl(); closeOverlay();
@@ -1807,7 +1758,7 @@
         if (t) { t.status = t.status === 'done' ? 'progress' : 'done'; save(); renderPlanner(); toast(t.status === 'done' ? 'Task completed.' : 'Task reopened.'); }
       } else if (act === 'sched') {
         var tt = taskById(a.getAttribute('data-id')), dm = +a.getAttribute('data-h') * 60, s0 = slotFor(pl.day, dm);
-        ps.added.push({ id: uid('pe'), kind: 'task', tid: tt.id, day: pl.day, start: hhmm(s0), dur: dm }); savePl(); renderPlanner(); toast('Scheduled at ' + hhmm(s0) + '.');
+        ps.added.push({ id: 'pe' + Date.now(), kind: 'task', tid: tt.id, day: pl.day, start: hhmm(s0), dur: dm }); savePl(); renderPlanner(); toast('Scheduled at ' + hhmm(s0) + '.');
       } else if (act === 'share') {
         shareModal({ tid: a.getAttribute('data-id') });
       } else if (act === 'outcancel') {
@@ -1816,7 +1767,7 @@
         var oo = ps.out.filter(function (o) { return o.id === a.getAttribute('data-id'); })[0], ot = oo && taskById(oo.tid);
         if (oo && ot) {
           ot.sharedWith = (ot.sharedWith || []).filter(function (x) { return oo.to.indexOf(x.id) < 0; }).concat(oo.to.map(function (i) { return { id: i, perm: oo.perm }; }));
-          if (!schedInfo()[ot.id]) { var dm = Math.min(180, (PRI_H[ot.priority] || 2) * 60); ps.added.push({ id: uid('pe'), kind: 'task', tid: ot.id, day: oo.day, start: hhmm(slotFor(oo.day, dm)), dur: dm }); }
+          if (!schedInfo()[ot.id]) { var dm = Math.min(180, (PRI_H[ot.priority] || 2) * 60); ps.added.push({ id: 'pe' + Date.now(), kind: 'task', tid: ot.id, day: oo.day, start: hhmm(slotFor(oo.day, dm)), dur: dm }); }
           oo.status = 'accepted'; save(); savePl(); renderSidebar(); renderPlanner(); toast(M(oo.to[0]).name.split(' ')[0] + ' accepted. “' + ot.title + '” is now in your shared agenda for ' + longDay(oo.day).split(',')[0] + '.');
         }
       } else if (act === 'rqundo') {
@@ -1841,7 +1792,7 @@
         var pop = openPop(a, '<div class="cap">Plan which task?</div>' + (cand.length ? cand.map(function (t) { return '<button type="button" data-mv="' + t.id + '">' + esc(t.title) + '</button>'; }).join('') : '<button type="button" disabled>No unplanned tasks</button>'));
         pop.addEventListener('click', function (ev) {
           var k = ev.target.closest('[data-mv]'); if (!k) return;
-          ps.added.push({ id: uid('pe'), kind: 'task', tid: k.getAttribute('data-mv'), day: off, start: hhmm(s0), dur: 60 });
+          ps.added.push({ id: 'pe' + Date.now(), kind: 'task', tid: k.getAttribute('data-mv'), day: off, start: hhmm(s0), dur: 60 });
           savePl(); closePop(); pl.day = off; renderSidebar(); renderPlanner(); toast('Task added to ' + dayWord(off) + ' at ' + hhmm(s0) + '.');
         });
       }
@@ -1920,9 +1871,9 @@
       var off = offOf(), s = tmin(sEl.value || '00:00'), en = tmin(eEl.value || '00:00');
       if (off === null) { dEl.focus(); return; }
       if (en <= s) { fieldErr(eEl, 'The end time must be after the start time.'); eEl.focus(); return; }
-      var it = { id: uid('pe'), kind: kind, title: ttl, day: off, start: sEl.value, dur: en - s, rem: $('#ev-rem', m).value };
+      var it = { id: 'pe' + Date.now(), kind: kind, title: ttl, day: off, start: sEl.value, dur: en - s, rem: $('#ev-rem', m).value };
       if (kind === 'event') { it.tag = 'Event'; it.who = [DATA.me].concat(Object.keys(people)); it.video = $('#ev-vid', m).checked; it.link = link; it.project = $('#ev-p', m).value; }
-      if (kind === 'task') { if (tk) it.tid = tk.id; else { var nt = { id: uid('n'), p: $('#ev-p', m).value, title: ttl, status: 'todo', priority: 'Medium', label: 'Design', who: DATA.me, due: Math.max(0, off), upd: 0, comments: 0, files: 0 }; tasks.push(nt); save(); it.tid = nt.id; } }
+      if (kind === 'task') { if (tk) it.tid = tk.id; else { var nt = { id: 'n' + Date.now(), p: $('#ev-p', m).value, title: ttl, status: 'todo', priority: 'Medium', label: 'Design', who: DATA.me, due: Math.max(0, off), upd: 0, comments: 0, files: 0 }; tasks.push(nt); save(); it.tid = nt.id; } }
       if (kind === 'focus') it.mute = $('#ev-mute', m).checked;
       var rp = $('#ev-rep', m).value; if (rp && kind !== 'task') it.rep = rp;
       ps.added.push(it); savePl(); closeOverlay();
@@ -2090,7 +2041,7 @@
       if (file.size > 100e6) { big++; return; }
       if (fUsed() + file.size > DATA.storage.totalGB * 1e9) { full++; return; }
       var k = fKind(file.name); fs.n++;
-      fs.added.unshift({ id: uid('u') + '_' + fs.n, name: file.name, type: k[1], kind: k[0], by: DATA.me, p: fl.p !== 'all' ? fl.p : 'p1', size: fBytes(file.size), bytes: file.size, when: 'Just now', ago: 0, source: 'ProTask', src: 'protask', tid: null, folder: null, who: [DATA.me], ts: Date.now() });
+      fs.added.unshift({ id: 'u' + Date.now() + '_' + fs.n, name: file.name, type: k[1], kind: k[0], by: DATA.me, p: fl.p !== 'all' ? fl.p : 'p1', size: fBytes(file.size), bytes: file.size, when: 'Just now', ago: 0, source: 'ProTask', src: 'protask', tid: null, folder: null, who: [DATA.me], ts: Date.now() });
       ok++;
     });
     e.target.value = ''; saveFs(); renderSidebar(); drawFiles(); $('.fl-stor') && ($('.fl-stor').outerHTML = filesHeadHTML().match(/<div class="fl-stor[\s\S]*?<\/button><\/div>/)[0]);
@@ -2265,7 +2216,7 @@
     m.querySelector('form').addEventListener('submit', function (e) {
       e.preventDefault(); var sel = $$('input:checked', m).map(function (i) { return pool[+i.value]; }), er = $('.cn-err', m);
       if (!sel.length) { er.textContent = 'Choose at least one folder to continue.'; er.style.display = 'block'; return; }
-      sel.forEach(function (p) { cn[src].folders.push({ id: uid('c') + p[0].length, name: p[0], n: p[1], sync: true }); });
+      sel.forEach(function (p) { cn[src].folders.push({ id: 'c' + Date.now() + p[0].length, name: p[0], n: p[1], sync: true }); });
       cn[src].on = true; saveCn(); closeOverlay(); renderConn(); toast(add ? sel.length + ' folder' + (sel.length > 1 ? 's' : '') + ' added.' : CNAME[src] + ' connected (demo account).');
     });
     openOverlay(m, 'input');
@@ -2513,7 +2464,7 @@
     if (bad) { up.sel = bad.id; drawUp(); var n = $('#up-name'); if (n) n.focus(); return; }
     var good = upGood(), proj = upProj(), ids = [];
     good.slice().reverse().forEach(function (it) {
-      fs.n++; var id = uid('u') + '_' + fs.n; ids.push(id);
+      fs.n++; var id = 'u' + Date.now() + '_' + fs.n; ids.push(id);
       fs.added.unshift({ id: id, name: it.name.trim() + it.ext, type: it.type, kind: it.kind, by: DATA.me, p: up.p, size: fBytes(it.size), bytes: it.size, when: 'Just now', ago: 0, source: it.src === 'drive' ? 'Google Drive' : 'ProTask', src: it.src, tid: it.task || null, folder: it.folder || null, who: it.vis === 'me' ? [DATA.me] : proj.members.slice(), tags: it.tags.slice(), ts: Date.now() });
     });
     up.done = true; saveFs(); try { sessionStorage.setItem('protask.files.toast', good.length + ' file' + (good.length === 1 ? '' : 's') + ' added to ' + proj.name + '.'); } catch (e) {}
@@ -3040,31 +2991,7 @@
   try { var _sv = JSON.parse(localStorage.getItem(SKEY)); if (_sv && _sv.profile && typeof _sv.profile === 'object') STK.forEach(function (k) { if (typeof _sv.profile[k] === 'string') sv.profile[k] = _sv.profile[k]; }); } catch (e) { }
   var NTL = { '0': 'On the day', '1d': '1 day before', '2d': '2 days before', '3d': '3 days before' }, NTD = { off: 'Off', mon9: 'Monday 09:00', fri17: 'Friday 17:00', sun18: 'Sunday 18:00' };
   try { var _nt = JSON.parse(localStorage.getItem(SKEY)); if (_nt && _nt.nt) { Object.keys(sv.nt.a).forEach(function (k) { if (typeof _nt.nt.a[k] === 'boolean') sv.nt.a[k] = _nt.nt.a[k]; }); Object.keys(sv.nt.e).forEach(function (k) { var v = _nt.nt.e[k]; if (k === 'digest' ? NTD[v] : typeof v === 'boolean') sv.nt.e[k] = v; }); if (NTL[_nt.nt.lead]) sv.nt.lead = _nt.nt.lead; } } catch (e) { }
-  function svSave() {
-    try {
-      // The preferences of the page are kept under their own name, so
-      // the server receives them the way it stores them.
-      var stored = { profile: sv.profile, nt: sv.nt, sec: sv.sec, preferences: prefsForServer() };
-      localStorage.setItem(SKEY, JSON.stringify(stored));
-      return true;
-    } catch (e) { return false; }
-  }
-
-  /* The notification settings of the page, in the shape the server
-     stores them. */
-  function prefsForServer() {
-    return {
-      notifications: {
-        assign: sv.nt.a.assign,
-        due: sv.nt.a.due,
-        comment: sv.nt.a.comment,
-        status: sv.nt.a.status,
-        msg: sv.nt.a.msg,
-        invite: sv.nt.a.invite
-      },
-      digest: { frequency: sv.nt.e.digest, assign: sv.nt.e.assign, updates: sv.nt.e.updates }
-    };
-  }
+  function svSave() { try { localStorage.setItem(SKEY, JSON.stringify(sv)); return true; } catch (e) { return false; } }
   function settingsPanelHTML() {
     var item = function (k, ic, label) { return '<a class="pn-i' + (ctx.s === k ? ' is-active' : '') + '" href="settings.html?s=' + k + '"' + (ctx.s === k ? ' aria-current="page"' : '') + '>' + icon(ic, 18) + '<span class="pn-l">' + label + '</span></a>'; };
     return '<div class="pn-head"><h2>Settings</h2></div><div class="pn-scroll">' + item('profile', 'profile', 'Profile') + item('security', 'security', 'Account & security') + item('notifications', 'bell', 'Notifications') + item('preferences', 'filter', 'Preferences') + item('privacy', 'privacy', 'Privacy & data') +
@@ -3086,6 +3013,10 @@
     var s = ctx.s;
     if (s === 'security') { renderSecurity(); return; }
     if (s === 'notifications') { renderNotifs(); return; }
+    if (s === 'preferences') { renderPrefs(); return; }
+    if (s === 'privacy') { renderPrivacy(); return; }
+    if (s === 'project') { renderProject(); return; }
+    if (s === 'members') { renderMembers(); return; }
     if (s !== 'profile') {
       pageEl.innerHTML = '<div class="st-top"><span class="st-pill">' + esc(STT[s]) + '</span><h1>' + esc(STT[s]) + '</h1><p>This settings screen is the next one to build.</p></div><div class="st-card st-soon"><p>Send the reference image for this screen and it will follow the same layout as Profile.</p><a class="btn btn--line" href="settings.html">Back to Profile</a></div>';
       return;
@@ -3132,16 +3063,7 @@
     if (!svSave()) { STK.forEach(function (k) { sv.profile[k] = old[k]; }); $('#st-pe').textContent = 'The photo could not be saved because browser storage is full. Try a smaller image.'; toast('Profile not saved.'); return; }
     try { var pr = JSON.parse(localStorage.getItem('protask.profile')) || {}; pr.displayName = sv.profile.display; pr.name = sv.profile.full; localStorage.setItem('protask.profile', JSON.stringify(pr)); } catch (e) { }
     var me = $('.rail-me'); if (me) me.innerHTML = avatar(DATA.me, 38) + '<i class="st online"></i>';
-    pfInit(); renderSettings();
-    // The account is on the server, so the profile goes there too.
-    var api = window.ProTaskApi;
-    if (api && api.request) {
-      api.request('PATCH', '/auth/me', {
-        name: sv.profile.full, display_name: sv.profile.display, role_title: sv.profile.role,
-        field: sv.profile.role, location: sv.profile.loc, bio: sv.profile.bio
-      }).catch(function () { });
-    }
-    toast('Profile saved.');
+    pfInit(); renderSettings(); toast('Profile saved.');
   }
   window.addEventListener('beforeunload', function (e) { if (ctx.page === 'settings' && ctx.s === 'profile' && pfDirty()) { e.preventDefault(); e.returnValue = ''; } });
   document.addEventListener('input', function (e) { if (ctx.page !== 'settings' || !pf) return; var k = e.target.getAttribute && e.target.getAttribute('data-pf'); if (!k) return; pf[k] = e.target.value; if (e.target.getAttribute('aria-invalid') === 'true') pfShowErr(k); pfUI(); });
@@ -3296,45 +3218,200 @@
     }
   });
 
-  /* ---------- 7z. Reading the stores again ----------
-     The stores above are filled when the page loads. When the server
-     answers, the workspace it holds is newer than the browser copy, so
-     the stores are read again before the first draw. */
-  function reloadStores() {
-    try {
-      var t = JSON.parse(localStorage.getItem(KEY));
-      if (Array.isArray(t) && t.length) tasks = t;
-    } catch (e) {}
-
-    try {
-      var c = JSON.parse(localStorage.getItem(KEY_CHAT));
-      if (c) cs = { added: c.added || {}, react: c.react || {}, taskOf: c.taskOf || {}, read: c.read || {}, threads: c.threads || {}, chans: c.chans || [], fu: c.fu || { st: {}, task: {}, extra: [] }, nread: c.nread || [], nout: c.nout || [] };
-      cs.chans.forEach(function (c2) { if (!DATA.channels.some(function (x) { return x.id === c2.id; })) DATA.channels.push(c2); });
-    } catch (e) {}
-
-    try {
-      var pl = JSON.parse(localStorage.getItem(KEY_PL));
-      if (pl) ps = { added: pl.added || [], done: pl.done || {}, shared: pl.shared || {}, sched: pl.sched || {}, removed: pl.removed || [], sugg: pl.sugg || {}, applied: pl.applied || [], moved: pl.moved || {}, out: pl.out || [] };
-    } catch (e) {}
-
-    // The settings of the account come from the server.
-    try {
-      var _s = JSON.parse(localStorage.getItem(SKEY));
-      if (_s && _s.profile && typeof _s.profile === 'object') {
-        STK.forEach(function (k) { if (typeof _s.profile[k] === 'string') sv.profile[k] = _s.profile[k]; });
-      }
-      if (_s && _s.nt) {
-        Object.keys(sv.nt.a).forEach(function (k) { if (typeof _s.nt.a[k] === 'boolean') sv.nt.a[k] = _s.nt.a[k]; });
-        Object.keys(sv.nt.e).forEach(function (k) { var v = _s.nt.e[k]; if (k === 'digest' ? NTD[v] : typeof v === 'boolean') sv.nt.e[k] = v; });
-      }
-    } catch (e) {}
+  /* ---------- 7r. Settings: preferences ---------- */
+  var ACC = { purple: ['Purple', '#6647f0', '#ece8fe'], blue: ['Blue', '#2563eb', '#e3ecfd'], green: ['Green', '#0b8a4a', '#dcf5e7'], rose: ['Rose', '#d6336c', '#fde4ee'] };
+  var PRL = { en: 'English', fr: 'Français' }, PRT = { light: 'Light', dark: 'Dark', system: 'System' }, PRW = { mon: 'Monday', sun: 'Sunday' }, PRD = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  try { var _pr = JSON.parse(localStorage.getItem(SKEY)); if (_pr && _pr.pr) { var o = _pr.pr; if (PRL[o.lang]) sv.pr.lang = o.lang; if (PRT[o.theme]) sv.pr.theme = o.theme; if (ACC[o.accent]) sv.pr.accent = o.accent; if (PRW[o.wk]) sv.pr.wk = o.wk; if (/^\d\d:\d\d$/.test(o.from) && /^\d\d:\d\d$/.test(o.to) && o.from < o.to) { sv.pr.from = o.from; sv.pr.to = o.to; } if (Array.isArray(o.days) && o.days.length === 7) sv.pr.days = o.days.map(function (x) { return x ? 1 : 0; }); if (typeof o.dense === 'boolean') sv.pr.dense = o.dense; if (typeof o.ids === 'boolean') sv.pr.ids = o.ids; } } catch (e) { }
+  function applyPrefs() { var a = ACC[sv.pr.accent], r = document.documentElement.style; r.setProperty('--purple', a[1]); r.setProperty('--purple-soft', a[2]); document.documentElement.classList.toggle('dens', !!sv.pr.dense); }
+  applyPrefs();
+  function prTz() { var tz = '', off = -new Date().getTimezoneOffset(), a = Math.abs(off); try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { } return 'UTC' + (off < 0 ? '-' : '+') + ('0' + Math.floor(a / 60)).slice(-2) + ':' + ('0' + a % 60).slice(-2) + (tz && tz.indexOf('Etc/') !== 0 ? ' · ' + tz.split('/').pop().replace(/_/g, ' ') : ''); }
+  function prSeg(name, map, cur, label) { return '<div class="pr-seg" role="radiogroup" aria-label="' + label + '">' + Object.keys(map).map(function (k) { return '<label><input type="radio" class="sr-only" name="' + name + '" value="' + k + '"' + (k === cur ? ' checked' : '') + '><span>' + (k === cur ? icon('check', 14) : '') + map[k] + '</span></label>'; }).join('') + '</div>'; }
+  function prHint(id, on, txt) { return '<p class="pr-hint" id="' + id + '"' + (on ? '' : ' hidden') + '>' + txt + '</p>'; }
+  function renderPrefs() {
+    var p = sv.pr, d = p.days;
+    pageEl.innerHTML = '<div class="st-top"><span class="st-pill">Preferences</span><h1>Preferences</h1><p>Set up ProTask the way you work.</p></div>' +
+      '<section class="st-card pr-card" aria-labelledby="pr-h1"><h2 id="pr-h1">Language</h2><div class="pr-line">' + prSeg('lang', PRL, p.lang, 'Interface language') + '<div class="pr-tz"><span>Time zone</span><b>' + esc(prTz()) + '</b></div></div>' + prHint('pr-hl', p.lang !== 'en', 'French is saved. The interface stays in English until the translation is added.') + '</section>' +
+      '<section class="st-card pr-card" aria-labelledby="pr-h2"><h2 id="pr-h2">Appearance</h2>' + prSeg('theme', PRT, p.theme, 'Theme') + prHint('pr-ht', p.theme !== 'light', 'Dark theme is saved. ProTask uses the light theme until dark mode is added.') +
+      '<h3 class="pr-h3" id="pr-ac">Accent colour</h3><div class="pr-sw" role="radiogroup" aria-labelledby="pr-ac">' + Object.keys(ACC).map(function (k) { return '<label><input type="radio" class="sr-only" name="accent" value="' + k + '"' + (k === p.accent ? ' checked' : '') + '><span style="background:' + ACC[k][1] + '" title="' + ACC[k][0] + '"><em class="sr-only">' + ACC[k][0] + '</em>' + (k === p.accent ? icon('check', 16) : '') + '</span></label>'; }).join('') + '</div></section>' +
+      '<section class="st-card pr-card" aria-labelledby="pr-h3"><h2 id="pr-h3">Calendar</h2><div class="pr-line"><div><span class="pr-l" id="pr-wk">Week starts on</span>' + prSeg('wk', PRW, p.wk, 'Week starts on') + '</div><div class="pr-hrs"><span class="pr-l">Working hours</span><div><label class="sr-only" for="pr-from">From</label><input type="time" id="pr-from" step="1800" value="' + p.from + '"><span aria-hidden="true">to</span><label class="sr-only" for="pr-to">To</label><input type="time" id="pr-to" step="1800" value="' + p.to + '"></div></div></div><p class="msg-e" id="pr-e" role="alert"></p>' +
+      '<h3 class="pr-h3" id="pr-wd">Working days</h3><div class="pr-days" role="group" aria-labelledby="pr-wd">' + PRD.map(function (n, i) { return '<label><input type="checkbox" class="sr-only" name="day" value="' + i + '"' + (d[i] ? ' checked' : '') + '><span title="' + n + '"><em class="sr-only">' + n + '</em><i aria-hidden="true">' + n[0] + '</i></span></label>'; }).join('') + '</div></section>' +
+      '<section class="st-card pr-card" aria-labelledby="pr-h4"><h2 id="pr-h4">Display</h2><ul class="nt-list"><li class="nt-row"><div><b>Compact lists</b><small>Tighter spacing on task cards and lists</small></div><button type="button" class="tgl' + (p.dense ? ' is-on' : '') + '" role="switch" aria-checked="' + p.dense + '" aria-label="Compact lists" data-pr="dense"><i></i></button></li><li class="nt-row"><div><b>Show task IDs</b><small>Show a short ID such as PT-12 on task cards</small></div><button type="button" class="tgl' + (p.ids ? ' is-on' : '') + '" role="switch" aria-checked="' + p.ids + '" aria-label="Show task IDs" data-pr="ids"><i></i></button></li></ul></section><p class="sr-only" id="nt-live" role="status" aria-live="polite"></p>';
   }
+  function prSaved() { applyPrefs(); ntSaved(); }
+  document.addEventListener('change', function (e) {
+    if (ctx.page !== 'settings' || ctx.s !== 'preferences') return; var t = e.target, p = sv.pr;
+    if (t.name === 'lang' || t.name === 'theme' || t.name === 'accent' || t.name === 'wk') { p[t.name] = t.value; var f = t.name; renderPrefs(); prSaved(); var c = $('input[name="' + f + '"]:checked'); if (c) c.focus(); }
+    else if (t.name === 'day') { p.days[+t.value] = t.checked ? 1 : 0; prSaved(); }
+    else if (t.id === 'pr-from' || t.id === 'pr-to') {
+      var a = $('#pr-from').value, b = $('#pr-to').value, er = $('#pr-e');
+      if (!a || !b) { er.textContent = 'Enter a start and an end time.'; return; }
+      if (a >= b) { er.textContent = 'The end time must be after the start time.'; t.setAttribute('aria-invalid', 'true'); return; }
+      er.textContent = ''; $('#pr-from').removeAttribute('aria-invalid'); $('#pr-to').removeAttribute('aria-invalid'); p.from = a; p.to = b; prSaved();
+    }
+  });
+  document.addEventListener('click', function (e) {
+    if (ctx.page !== 'settings' || ctx.s !== 'preferences') return; var t = e.target.closest('[data-pr]'); if (!t) return;
+    var k = t.getAttribute('data-pr'), on = !sv.pr[k]; sv.pr[k] = on; t.classList.toggle('is-on', on); t.setAttribute('aria-checked', on); prSaved();
+  });
+
+  /* ---------- 7s. Settings: privacy and data ---------- */
+  try { var _pv = JSON.parse(localStorage.getItem(SKEY)); if (_pv && _pv.pv && typeof _pv.pv.ai === 'boolean') sv.pv.ai = _pv.pv.ai; } catch (e) { }
+  var PVL = [['Privacy policy', 'privacy.html'], ['Terms of use', 'terms.html'], ['Cookie policy', 'cookies.html'], ['Legal notice', 'legal-notice.html']];
+  function renderPrivacy() {
+    pageEl.innerHTML = '<div class="st-top"><span class="st-pill">Privacy</span><h1>Privacy &amp; data</h1><p>Your data belongs to you. See, export or remove it at any time.</p></div>' +
+      '<section class="st-card pr-card" aria-labelledby="pv-h1"><h2 id="pv-h1">Your data</h2><ul class="nt-list"><li class="nt-row"><div><b>Export my data</b><small>Download a copy of your profile, projects, tasks, messages and files</small></div><button type="button" class="btn btn--dark" data-pv="export">Request export</button></li></ul><p class="pv-note">In the full version, a download link is emailed to you within 24 hours. For now, a copy of the data stored in this browser is downloaded straight away.</p></section>' +
+      '<section class="st-card pr-card" aria-labelledby="pv-h2"><h2 id="pv-h2">AI and your data</h2><ul class="nt-list"><li class="nt-row"><div><b>Use my content to improve ProTask AI</b><small>Allow anonymised project content to be used to improve our assistant</small></div><button type="button" class="tgl' + (sv.pv.ai ? ' is-on' : '') + '" role="switch" aria-checked="' + sv.pv.ai + '" aria-label="Use my content to improve ProTask AI" data-pv="ai"><i></i></button></li></ul><p class="pv-note">Your personal data is never used to train models.</p></section>' +
+      '<section class="st-card pr-card" aria-labelledby="pv-h3"><h2 id="pv-h3">Legal</h2><ul class="nt-list pv-legal">' + PVL.map(function (l) { return '<li><a href="' + l[1] + '" target="_blank" rel="noopener">' + l[0] + '<span class="sr-only"> (opens in a new tab)</span>' + icon('chevron-right', 16) + '</a></li>'; }).join('') + '</ul></section>' +
+      '<section class="st-card sc-card sc-danger" aria-labelledby="pv-h4"><div><h2 id="pv-h4">Delete account</h2><p>Your profile, projects, messages and files will be permanently removed. For your privacy, some data is anonymised instead of deleted, so aggregate statistics stay accurate and cannot be traced back to you.</p><p class="pv-sub">You will be asked to type your password to confirm.</p></div><button type="button" class="btn sc-dbtn" data-pv="delete">Delete my account</button></section><p class="sr-only" id="nt-live" role="status" aria-live="polite"></p>';
+  }
+  function pvExport() {
+    var o = { exportedAt: new Date().toISOString(), account: { email: (DATA.account || {}).email, name: sv.profile.full, displayName: sv.profile.display, role: sv.profile.role, location: sv.profile.loc, bio: sv.profile.bio }, settings: { notifications: sv.nt, preferences: sv.pr, privacy: sv.pv }, tasks: tasks, other: {} };
+    for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf('protask.') === 0 && k !== SKEY && k !== KEY) { try { o.other[k] = JSON.parse(localStorage.getItem(k)); } catch (e) { o.other[k] = localStorage.getItem(k); } } }
+    exFile(new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' }), 'protask-my-data-' + new Date().toISOString().slice(0, 10) + '.json');
+    toast('Your data was downloaded as a JSON file.');
+  }
+  document.addEventListener('click', function (e) {
+    if (ctx.page !== 'settings' || ctx.s !== 'privacy') return; var t = e.target.closest('[data-pv]'); if (!t) return; var a = t.getAttribute('data-pv');
+    if (a === 'ai') { sv.pv.ai = !sv.pv.ai; t.classList.toggle('is-on', sv.pv.ai); t.setAttribute('aria-checked', sv.pv.ai); ntSaved(); }
+    else if (a === 'export') pvExport();
+    else if (a === 'delete') scDelete();
+  });
+
+  /* ---------- 7t. Settings: project (general, members) ---------- */
+  var PJR = { admin: 'Admin', member: 'Member' }, pjF = null;
+  try { var _pj = JSON.parse(localStorage.getItem(SKEY)); if (_pj && _pj.pj && typeof _pj.pj === 'object') Object.keys(_pj.pj).forEach(function (id) {
+    var o = _pj.pj[id]; if (!o || typeof o !== 'object') return; var r = { roles: {}, removed: [], invites: [], link: null, archived: !!o.archived, deleted: !!o.deleted, name: typeof o.name === 'string' ? o.name : '', desc: typeof o.desc === 'string' ? o.desc : '' };
+    if (o.roles && typeof o.roles === 'object') Object.keys(o.roles).forEach(function (m) { if (PJR[o.roles[m]]) r.roles[m] = o.roles[m]; });
+    if (Array.isArray(o.removed)) r.removed = o.removed.filter(function (x) { return typeof x === 'string'; });
+    if (Array.isArray(o.invites)) r.invites = o.invites.filter(function (x) { return x && typeof x.id === 'string' && typeof x.email === 'string' && PJR[x.role] && typeof x.ts === 'number'; });
+    if (o.link && typeof o.link.tok === 'string' && typeof o.link.ts === 'number') r.link = { tok: o.link.tok, ts: o.link.ts };
+    sv.pj[id] = r; }); } catch (e) { }
+  function pjS(id) { return sv.pj[id] || (sv.pj[id] = { roles: {}, removed: [], invites: [], link: null, archived: false, deleted: false, name: '', desc: '' }); }
+  function pjApply() {
+    var gone = [];
+    Object.keys(sv.pj).forEach(function (id) {
+      var o = sv.pj[id], pr = P(id); if (!pr) return;
+      if (o.deleted) { gone.push(id); return; }
+      if (o.name) pr.name = o.name; if (o.desc) pr.desc = o.desc;
+      pr.members = pr.members.filter(function (m) { return o.removed.indexOf(m) < 0; });
+    });
+    if (!gone.length || DATA.projects.length <= gone.length) return;
+    DATA.projects = DATA.projects.filter(function (x) { return gone.indexOf(x.id) < 0; });
+    tasks = tasks.filter(function (t) { return gone.indexOf(t.p) < 0; });
+    Object.keys(DATA).forEach(function (k) { if (Array.isArray(DATA[k]) && k !== 'projects') DATA[k] = DATA[k].filter(function (x) { return !(x && typeof x === 'object' && x.p && gone.indexOf(x.p) > -1); }); });
+    var f = DATA.projects[0].id; if (!P(ctx.p) && ctx.p !== 'all') ctx.p = f; if (!P(rp.p)) rp.p = f; if (!P(fl.p) && fl.p !== 'all') fl.p = f;
+  }
+  function pjDays(ts) { return Math.max(0, Math.ceil((ts + 7 * 864e5 - Date.now()) / 864e5)); }
+  function pjLinkOk(o) { return o.link && pjDays(o.link.ts) > 0; }
+  function pjRole(pid, m) { return m === DATA.me ? 'owner' : (pjS(pid).roles[m] || 'member'); }
+  function pjRoleName(r) { return r === 'owner' ? 'Owner' : PJR[r]; }
+  function pjTok() { var a = new Uint8Array(12); if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a); else for (var i = 0; i < 12; i++) a[i] = Math.random() * 256; return Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+  function pjHead(kicker, title, sub) { var o = pjS(rp.p); return '<div class="st-top"><span class="st-pill">' + kicker + '</span>' + (o.archived ? ' <span class="badge b-amber">Archived</span>' : '') + '<h1>' + title + '</h1><p>' + sub + '</p></div>'; }
+  function renderProject() {
+    var pr = P(rp.p); if (!pjF) pjF = { name: pr.name, desc: pr.desc || '' };
+    pageEl.innerHTML = pjHead('Project settings', 'General', 'The name and description your team sees.') +
+      '<form class="st-card" id="pj-form" novalidate>' +
+      '<div class="st-row"><label for="pj-name">Project name</label><div class="st-val"><input id="pj-name" data-pjf="name" maxlength="60" value="' + esc(pjF.name) + '" autocomplete="off" required><span class="msg-e" id="pj-name-e" role="alert"></span></div></div>' +
+      '<div class="st-row"><label for="pj-desc">Description</label><div class="st-val"><textarea id="pj-desc" data-pjf="desc" rows="3" maxlength="200" aria-describedby="pj-cnt">' + esc(pjF.desc) + '</textarea><small id="pj-cnt">' + pjF.desc.length + '/200</small></div></div>' +
+      '<div class="st-foot"><span class="st-dirty" id="pj-dirty" hidden>Unsaved changes</span><button type="button" class="btn btn--quiet" data-pj="discard">Discard</button><button type="submit" class="btn btn--dark" id="pj-save" disabled>Save changes</button></div></form><p class="sr-only" id="nt-live" role="status" aria-live="polite"></p>';
+  }
+  function pjDirty() { var pr = P(rp.p); return pjF && (pjF.name !== pr.name || pjF.desc !== (pr.desc || '')); }
+  function pjUI() { var d = pjDirty(); $('#pj-save').disabled = !d; $('#pj-dirty').hidden = !d; $('#pj-cnt').textContent = pjF.desc.length + '/200'; }
+  function pjSaveGeneral() {
+    var n = pjF.name.trim(), e = $('#pj-name-e'), i = $('#pj-name');
+    if (n.length < 2) { e.textContent = 'Enter a project name (at least 2 characters).'; i.setAttribute('aria-invalid', 'true'); i.focus(); return; }
+    if (DATA.projects.some(function (x) { return x.id !== rp.p && x.name.toLowerCase() === n.toLowerCase(); })) { e.textContent = 'Another project already uses this name.'; i.setAttribute('aria-invalid', 'true'); i.focus(); return; }
+    var pr = P(rp.p), o = pjS(rp.p); pr.name = o.name = n; pr.desc = o.desc = pjF.desc.trim(); pjF = null;
+    if (!svSave()) toast('Could not save. Your browser storage is full or blocked.'); else toast('Project saved.');
+    renderSidebar(); renderProject();
+  }
+  function pjMembersHTML() {
+    var pr = P(rp.p);
+    return pr.members.map(function (id) {
+      var m = M(id), r = pjRole(rp.p, id);
+      return '<li class="pj-m">' + avatar(id, 40) + '<div class="pj-n"><b>' + esc(m.name) + '</b><small>' + pjRoleName(r) + '</small></div>' +
+        (r === 'owner' ? '<span class="badge b-purple pj-ow">Owner</span>' : '<button type="button" class="fl-chip pj-rs" data-pj="role" data-id="' + id + '" aria-haspopup="menu" aria-label="Role of ' + esc(m.name) + ': ' + pjRoleName(r) + '"><span>' + pjRoleName(r) + '</span>' + icon('down', 14) + '</button><button type="button" class="pl-link pj-rm" data-pj="remove" data-id="' + id + '" aria-label="Remove ' + esc(m.name) + '">Remove</button>') + '</li>';
+    }).join('');
+  }
+  function pjInvitesHTML() {
+    var o = pjS(rp.p), l = o.invites.filter(function (x) { return pjDays(x.ts) > 0; });
+    return l.length ? '<h3 class="pr-h3">Pending invites</h3><ul class="pj-inv">' + l.map(function (x) { return '<li><span><b>' + esc(x.email) + '</b><small>' + PJR[x.role] + ' · expires in ' + pjDays(x.ts) + ' day' + (pjDays(x.ts) > 1 ? 's' : '') + '</small></span><button type="button" class="pl-link" data-pj="revinv" data-id="' + x.id + '" aria-label="Revoke invite for ' + esc(x.email) + '">Revoke</button></li>'; }).join('') + '</ul>' : '';
+  }
+  function pjLinkHTML() {
+    var o = pjS(rp.p), ok = pjLinkOk(o);
+    return '<div class="pj-link"><span class="pj-lic" aria-hidden="true">' + icon('link', 20) + '</span><div><b>Copy invite link</b><small>' + (ok ? 'Anyone with the link can request access' : (o.link ? 'The last link expired. Create a new one.' : 'No active link. Create one to share it yourself.')) + '</small></div>' +
+      (ok ? '<span class="badge b-purple">Expires in ' + pjDays(o.link.ts) + ' days</span><button type="button" class="btn btn--dark" data-pj="copy">Copy link</button><button type="button" class="pl-link" data-pj="revlink">Revoke link</button>' : '<button type="button" class="btn btn--dark" data-pj="mklink">Create link</button>') + '</div>';
+  }
+  function pjColsHTML() {
+    var pid = rp.p; return Object.keys(STATUS).map(function (k) { var n = tasks.filter(function (t) { return t.p === pid && t.status === k; }).length; return '<li><i class="sb-dot" style="background:' + STATUS[k].c + '" aria-hidden="true"></i><b>' + STATUS[k].n + '</b><span class="badge b-grey">' + n + ' task' + (n === 1 ? '' : 's') + '</span></li>'; }).join('');
+  }
+  function renderMembers() {
+    var pr = P(rp.p), o = pjS(rp.p), n = pr.members.length;
+    pageEl.innerHTML = pjHead('Project settings', 'Members', n + ' ' + (n === 1 ? 'person has' : 'people have') + ' access to ' + esc(pr.name) + '.') +
+      '<section class="st-card pr-card" aria-labelledby="pj-h1"><h2 id="pj-h1">Invite people</h2><form class="pj-iv" id="pj-inv" novalidate><div class="pj-ifl"><label class="sr-only" for="pj-mail">Email address</label><input id="pj-mail" type="email" inputmode="email" autocomplete="off" placeholder="name@school.tn"><span class="msg-e" id="pj-mail-e" role="alert"></span></div>' +
+      '<button type="button" class="fl-chip pj-rs" id="pj-irole" data-pj="irole" data-v="member" aria-haspopup="menu" aria-label="Role for the invite: Member"><span>Member</span>' + icon('down', 14) + '</button><button type="submit" class="btn btn--dark">Send invite</button></form>' +
+      '<div id="pj-link">' + pjLinkHTML() + '</div><div id="pj-pend">' + pjInvitesHTML() + '</div><p class="pv-note">Admins manage members and settings. Members work on tasks. Invites expire after 7 days and can be revoked at any time.</p></section>' +
+      '<section class="st-card pr-card" aria-labelledby="pj-h2"><h2 id="pj-h2">Project members</h2><ul class="pj-ml" id="pj-ml">' + pjMembersHTML() + '</ul></section>' +
+      '<div class="pj-two"><section class="st-card pr-card" aria-labelledby="pj-h3"><h2 id="pj-h3">Board columns</h2><ul class="pj-cols">' + pjColsHTML() + '</ul><p class="pv-note">These four columns are the same for every project in this version.</p></section>' +
+      '<section class="st-card pr-card sc-danger pj-dz" aria-labelledby="pj-h4"><div><h2 id="pj-h4">Danger zone</h2><h3 class="pj-dh">Archive or delete this project</h3><p>' + (o.archived ? 'This project is archived. It stays visible with an Archived label and you can restore it at any time.' : 'Archiving marks the project as finished and keeps its data. Deleting removes the project, its tasks and its files permanently.') + '</p></div><div class="pj-dbs"><button type="button" class="btn sc-dbtn" data-pj="archive">' + (o.archived ? 'Restore project' : 'Archive project') + '</button><button type="button" class="pl-link pj-del" data-pj="delete">Delete project</button></div></section></div><p class="sr-only" id="nt-live" role="status" aria-live="polite"></p>';
+  }
+  function pjCommit(msg) { if (!svSave()) toast('Could not save. Your browser storage is full or blocked.'); else if (msg) toast(msg); }
+  function pjCopy(txt) {
+    var done = function () { toast('Invite link copied.'); }, fb = function () { var i = document.createElement('input'); i.value = txt; i.setAttribute('readonly', ''); i.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(i); i.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { } i.remove(); if (ok) done(); else toast('Could not copy automatically. Copy this link: ' + txt); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fb); else fb();
+  }
+  function pjSend() {
+    var i = $('#pj-mail'), er = $('#pj-mail-e'), v = i.value.trim().toLowerCase(), o = pjS(rp.p), role = $('#pj-irole').getAttribute('data-v');
+    var msg = !v ? 'Enter an email address.' : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? 'Enter a valid email address, such as name@school.tn.' : v === ((DATA.account || {}).email || '').toLowerCase() ? 'This is your own address. Invite someone else.' : o.invites.some(function (x) { return x.email === v && pjDays(x.ts) > 0; }) ? 'This email already has a pending invite.' : '';
+    er.textContent = msg; i.setAttribute('aria-invalid', msg ? 'true' : 'false'); if (msg) { i.focus(); return; }
+    o.invites.push({ id: 'iv' + Date.now().toString(36), email: v, role: role, ts: Date.now() }); i.value = ''; pjCommit('Invite sent to ' + v + ' (simulated).'); $('#pj-pend').innerHTML = pjInvitesHTML();
+  }
+  document.addEventListener('submit', function (e) {
+    if (ctx.page !== 'settings') return;
+    if (e.target.id === 'pj-form') { e.preventDefault(); if (pjDirty()) pjSaveGeneral(); }
+    else if (e.target.id === 'pj-inv') { e.preventDefault(); pjSend(); }
+  });
+  document.addEventListener('input', function (e) {
+    if (ctx.page !== 'settings') return; var k = e.target.getAttribute && e.target.getAttribute('data-pjf');
+    if (k && pjF) { pjF[k] = e.target.value; if (k === 'name') { $('#pj-name-e').textContent = ''; e.target.setAttribute('aria-invalid', 'false'); } pjUI(); }
+    else if (e.target.id === 'pj-mail') { $('#pj-mail-e').textContent = ''; e.target.setAttribute('aria-invalid', 'false'); }
+  });
+  function pjDeleteModal() {
+    var pr = P(rp.p);
+    if (DATA.projects.length < 2) { toast('You need at least one project. Create another one before deleting this one.'); return; }
+    var n = tasks.filter(function (t) { return t.p === rp.p; }).length;
+    var m = scConfirm('m-pjdel', 'Delete ' + esc(pr.name) + '?', 'This permanently removes the project, its ' + n + ' task' + (n === 1 ? '' : 's') + ' and its files. This cannot be undone.', '<div class="fld"><label for="pj-dn">Type <b>' + esc(pr.name) + '</b> to confirm</label><input id="pj-dn" autocomplete="off"></div>', 'Delete project', function () {
+      if ($('#pj-dn').value.trim() !== pr.name) return; pjS(rp.p).deleted = true; pjCommit(); closeOverlay(); location.href = 'dashboard.html';
+    }, '#pj-dn');
+    var ok = $('[data-ok]', m); ok.disabled = true; $('#pj-dn', m).addEventListener('input', function (e) { ok.disabled = e.target.value.trim() !== pr.name; });
+  }
+  document.addEventListener('click', function (e) {
+    if (ctx.page !== 'settings' || (ctx.s !== 'members' && ctx.s !== 'project')) return; var b = e.target.closest('[data-pj]'); if (!b) return; var a = b.getAttribute('data-pj'), o = pjS(rp.p), pr = P(rp.p);
+    if (a === 'discard') { pjF = null; renderProject(); toast('Changes discarded.'); }
+    else if (a === 'irole') rpPick(b, PJR, b.getAttribute('data-v'), function (v) { b.setAttribute('data-v', v); b.setAttribute('aria-label', 'Role for the invite: ' + PJR[v]); b.querySelector('span').textContent = PJR[v]; b.focus(); });
+    else if (a === 'role') { var id = b.getAttribute('data-id'); rpPick(b, PJR, pjRole(rp.p, id), function (v) { o.roles[id] = v; pjCommit(M(id).name + ' is now ' + (v === 'admin' ? 'an admin' : 'a member') + '.'); $('#pj-ml').innerHTML = pjMembersHTML(); var nb = $('[data-pj=role][data-id="' + id + '"]'); if (nb) nb.focus(); }); }
+    else if (a === 'remove') {
+      var rid = b.getAttribute('data-id'), nm = M(rid).name;
+      scConfirm('m-pjrm', 'Remove ' + esc(nm) + '?', 'They lose access to ' + esc(pr.name) + '. Their tasks stay assigned to them until you reassign them.', '', 'Remove member', function () {
+        o.removed.push(rid); pr.members = pr.members.filter(function (x) { return x !== rid; }); delete o.roles[rid]; pjCommit(nm + ' was removed.'); closeOverlay(); renderMembers(); var f = $('#pj-h2'); if (f) { f.setAttribute('tabindex', '-1'); f.focus(); }
+      });
+    }
+    else if (a === 'revinv') { o.invites = o.invites.filter(function (x) { return x.id !== b.getAttribute('data-id'); }); pjCommit('Invite revoked.'); $('#pj-pend').innerHTML = pjInvitesHTML(); }
+    else if (a === 'mklink') { o.link = { tok: pjTok(), ts: Date.now() }; pjCommit('Invite link created. It expires in 7 days.'); $('#pj-link').innerHTML = pjLinkHTML(); var c = $('[data-pj=copy]'); if (c) c.focus(); }
+    else if (a === 'copy') pjCopy('https://www.protask.space/join/' + o.link.tok);
+    else if (a === 'revlink') { o.link = null; pjCommit('Link revoked. Nobody can use it any more.'); $('#pj-link').innerHTML = pjLinkHTML(); var c2 = $('[data-pj=mklink]'); if (c2) c2.focus(); }
+    else if (a === 'archive') {
+      if (o.archived) { o.archived = false; pjCommit('Project restored.'); renderMembers(); }
+      else scConfirm('m-pjar', 'Archive ' + esc(pr.name) + '?', 'It stays visible with an Archived label and you can restore it at any time.', '', 'Archive project', function () { o.archived = true; pjCommit('Project archived.'); closeOverlay(); renderMembers(); });
+    }
+    else if (a === 'delete') pjDeleteModal();
+  });
 
   /* ---------- 8. Start ---------- */
   function refresh() {
     renderSidebar();
     pageEl.className = 'page';
-    if (ctx.page === 'home') renderHome(); else if (ctx.page === 'project') renderProject(); else if (ctx.page === 'chat') renderChat(); else if (ctx.page === 'channel') renderChannel(); else if (ctx.page === 'planner') renderPlanner(); else if (ctx.page === 'files') renderFiles(); else if (ctx.page === 'connections') renderConn(); else if (ctx.page === 'connect') renderConnect(); else if (ctx.page === 'upload') renderUpload(); else if (ctx.page === 'reports') renderReports(); else if (ctx.page === 'reports-member') renderRMember(); else if (ctx.page === 'reports-sprint') renderSprint(); else if (ctx.page === 'reports-milestones') renderMilestones(); else if (ctx.page === 'reports-activity') renderActivity(); else if (ctx.page === 'reports-export') renderExport(); else if (ctx.page === 'settings') renderSettings(); else renderBoard();
+    if (ctx.page === 'home') renderHome(); else if (ctx.page === 'project') renderProject(); else if (ctx.page === 'chat') renderChat(); else if (ctx.page === 'channel') renderChannel(); else if (ctx.page === 'planner') renderPlanner(); else if (ctx.page === 'files') renderFiles(); else if (ctx.page === 'connections') renderConn(); else if (ctx.page === 'connect') renderConnect(); else if (ctx.page === 'upload') renderUpload(); else if (ctx.page === 'reports') renderReports(); else if (ctx.page === 'reports-member') renderRMember(); else if (ctx.page === 'reports-sprint') renderSprint(); else if (ctx.page === 'reports-milestones') renderMilestones(); else if (ctx.page === 'reports-activity') renderActivity(); else if (ctx.page === 'reports-export') renderExport(); else if (ctx.page === 'settings') renderSettings(); else if (ctx.page === 'whiteboard') { pageEl.className = 'page page--wb'; window.PTWB.render(); } else renderBoard();
   }
   function start() {
     root = document.getElementById('app');
@@ -3352,9 +3429,10 @@
     if (['week', 'timeline', 'requests', 'insights'].indexOf(qs.get('view')) > -1 && ctx.page === 'planner') pl.view = qs.get('view');
     if (ctx.page === 'files') { if (qs.get('p') && P(qs.get('p'))) fl.p = qs.get('p'); if (qs.get('q')) fl.q = qs.get('q'); if (FNAV[qs.get('nav')] || /^folder:/.test(qs.get('nav') || '')) fl.nav = qs.get('nav'); }
     if (/^reports/.test(ctx.page)) { if (qs.get('p') && P(qs.get('p'))) rp.p = qs.get('p'); if (RPER[qs.get('d')]) rp.d = +qs.get('d'); }
-    buildShell(); refresh();
+    pjApply(); buildShell(); refresh();
     if (ctx.page === 'files') { try { var tm = sessionStorage.getItem('protask.files.toast'); if (tm) { sessionStorage.removeItem('protask.files.toast'); toast(tm); } } catch (e) {} }
     if (ctx.page === 'files' && qs.get('f')) { var pf0 = fById(qs.get('f')); if (pf0) { fl.sel = pf0.id; drawFiles(); fpOpen(pf0); } }
+<<<<<<< HEAD
     var t = document.title; if (ctx.page === 'project') document.title = (P(ctx.p) || {}).name + ' · ProTask'; else if (ctx.page === 'channel') document.title = '#' + (chanById(ctx.c) || {}).name + ' · ProTask'; else if (ctx.page === 'chat') document.title = 'Chat · ProTask'; else if (ctx.page === 'planner') document.title = 'Planner · ProTask'; else if (ctx.page === 'files') document.title = 'Files · ProTask'; else if (ctx.page === 'connections') document.title = 'Connections · ProTask'; else if (ctx.page === 'connect') document.title = 'Connect · ProTask'; else if (ctx.page === 'upload') document.title = 'Upload files · ProTask'; else if (ctx.page === 'reports') document.title = 'Reports · ProTask'; else if (ctx.page === 'reports-member') document.title = 'Member performance · ProTask'; else if (ctx.page === 'reports-sprint') document.title = 'Sprint report · ProTask'; else if (ctx.page === 'reports-milestones') document.title = 'Milestones · ProTask'; else if (ctx.page === 'reports-activity') document.title = 'Activity log · ProTask'; else if (ctx.page === 'reports-export') document.title = 'Export reports · ProTask'; else if (ctx.page === 'settings') document.title = (STT[ctx.s] || 'Profile') + ' · Settings · ProTask'; else if (ctx.page === 'board') document.title = (ctx.mine ? 'My tasks' : 'Board') + ' · ProTask';
   }
   /* ---------- 9. Start ----------
@@ -3407,5 +3485,15 @@
     document.addEventListener('DOMContentLoaded', startWithApi);
   } else {
     startWithApi();
+=======
+    var t = document.title; if (ctx.page === 'project') document.title = (P(ctx.p) || {}).name + ' · ProTask'; else if (ctx.page === 'channel') document.title = '#' + (chanById(ctx.c) || {}).name + ' · ProTask'; else if (ctx.page === 'chat') document.title = 'Chat · ProTask'; else if (ctx.page === 'planner') document.title = 'Planner · ProTask'; else if (ctx.page === 'files') document.title = 'Files · ProTask'; else if (ctx.page === 'connections') document.title = 'Connections · ProTask'; else if (ctx.page === 'connect') document.title = 'Connect · ProTask'; else if (ctx.page === 'upload') document.title = 'Upload files · ProTask'; else if (ctx.page === 'reports') document.title = 'Reports · ProTask'; else if (ctx.page === 'reports-member') document.title = 'Member performance · ProTask'; else if (ctx.page === 'reports-sprint') document.title = 'Sprint report · ProTask'; else if (ctx.page === 'reports-milestones') document.title = 'Milestones · ProTask'; else if (ctx.page === 'reports-activity') document.title = 'Activity log · ProTask'; else if (ctx.page === 'reports-export') document.title = 'Export reports · ProTask'; else if (ctx.page === 'settings') document.title = (STT[ctx.s] || 'Profile') + ' · Settings · ProTask'; else if (ctx.page === 'whiteboard') { if (!/ · ProTask$/.test(document.title)) document.title = 'Whiteboards · ProTask'; } else if (ctx.page === 'board') document.title = (ctx.mine ? 'My tasks' : 'Board') + ' · ProTask';
+>>>>>>> b196654 (New update; Whiteboards, wb-store and integration.js)
   }
+  /* Small bridge for the whiteboard scripts (they load before this file). */
+  window.PT = {
+    DATA: DATA, icon: icon, avatar: avatar, esc: esc, toast: toast, openPop: openPop, closePop: closePop, modalShell: modalShell, openOverlay: openOverlay, closeOverlay: closeOverlay,
+    tasks: function () { return tasks; }, saveTasks: save, P: P, M: M, STATUS: STATUS, dueLabel: dueLabel, fDate: fDate, dateOf: dateOf, ctx: ctx, qs: qs,
+    files: function () { return DATA.files || []; }, renderSidebar: function () { renderSidebar(); }, page: function () { return pageEl; }, root: function () { return root; }, me: function () { return DATA.me; }
+  };
+  start();
 })();

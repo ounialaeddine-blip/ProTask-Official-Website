@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ProTask – Plan, assign and ship together</title>
 <meta name="description" content="ProTask puts your boards, deadlines, messages and files in one workspace for student and startup teams.">
-
 <!-- Same font stack as the ClickUp CSS you uploaded: Plus Jakarta Sans (headings) + Inter (text) -->
+<link rel="icon" href="images/logo-mark02.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@650;700&display=swap" rel="stylesheet">
@@ -56,7 +56,9 @@
       <ul class="nav__links" id="main-menu">
         <li><a href="#features">Features</a></li>
         <li><a href="#ai">AI assistant</a></li>
+        <li><a href="#integrations">Integrations</a></li>
         <li><a href="#pricing">Pricing</a></li>
+        <li><a href="#faq">FAQ</a></li>
         <li><a href="#contact">Contact</a></li>
       </ul>
     </nav>
@@ -386,6 +388,64 @@ all day.</span>
     </div>
   </section>
 
+  <!-- ============ 4b. INTEGRATIONS (interactive map, see js/integrations.js) ============ -->
+  <section class="section section--box int" id="integrations" aria-labelledby="int-title">
+    <div class="container int__wrap">
+      <div class="section__head">
+        <span class="eyebrow">Integrations</span>
+        <h2 id="int-title">Every tool your team uses, in one place</h2>
+        <p>Hover or tap a tile to see how it connects.</p>
+      </div>
+      <div class="stage" id="int-stage">
+        <span class="stage__light" aria-hidden="true"></span>
+        <div class="stage__map" id="int-map">
+          <img src="images/integrations.webp" width="1400" height="758" loading="lazy" alt="A map of square tiles showing the tools that connect to ProTask: Google Drive, Dropbox, Word, Excel, PowerPoint, PDF, Microsoft 365 and AI assistants. Use the buttons on each logo for details.">
+          <button type="button" class="hot hot--soon" style="left:94.10%;top:8.82%" data-name="Gemini" data-st="Planned" data-desc="Google’s AI assistant. On our roadmap." aria-label="Gemini: Planned. Google’s AI assistant. On our roadmap."><i></i></button>
+          <button type="button" class="hot hot--soon" style="left:94.10%;top:35.99%" data-name="ChatGPT" data-st="Planned" data-desc="OpenAI’s AI assistant. On our roadmap." aria-label="ChatGPT: Planned. OpenAI’s AI assistant. On our roadmap."><i></i></button>
+          <button type="button" class="hot hot--soon" style="left:72.00%;top:22.49%" data-name="Claude" data-st="Planned" data-desc="Anthropic’s AI assistant. On our roadmap." aria-label="Claude: Planned. Anthropic’s AI assistant. On our roadmap."><i></i></button>
+          <button type="button" class="hot hot--soon" style="left:57.21%;top:35.99%" data-name="Perplexity" data-st="Planned" data-desc="AI search assistant. On our roadmap." aria-label="Perplexity: Planned. AI search assistant. On our roadmap."><i></i></button>
+          <button type="button" class="hot hot--soon" style="left:79.31%;top:35.99%" data-name="DeepSeek" data-st="Planned" data-desc="AI assistant. On our roadmap." aria-label="DeepSeek: Planned. AI assistant. On our roadmap."><i></i></button>
+          <button type="button" class="hot hot--on" style="left:64.61%;top:49.83%" data-name="Dropbox" data-st="Available" data-desc="Link Dropbox files to tasks and conversations." aria-label="Dropbox: Available. Link Dropbox files to tasks and conversations."><i></i></button>
+          <button type="button" class="hot hot--on" style="left:79.31%;top:77.16%" data-name="Google Drive" data-st="Available" data-desc="Link Drive files to tasks and conversations." aria-label="Google Drive: Available. Link Drive files to tasks and conversations."><i></i></button>
+          <button type="button" class="hot hot--on" style="left:27.34%;top:63.32%" data-name="Word" data-st="Available" data-desc="Keep .docx files in your Files hub with a quick preview." aria-label="Word: Available. Keep .docx files in your Files hub with a quick preview."><i></i></button>
+          <button type="button" class="hot hot--on" style="left:20.04%;top:77.16%" data-name="Excel" data-st="Available" data-desc="Keep .xlsx files in your Files hub with a quick preview." aria-label="Excel: Available. Keep .xlsx files in your Files hub with a quick preview."><i></i></button>
+          <button type="button" class="hot hot--on" style="left:35.11%;top:77.16%" data-name="PowerPoint" data-st="Available" data-desc="Keep .pptx files in your Files hub with a quick preview." aria-label="PowerPoint: Available. Keep .pptx files in your Files hub with a quick preview."><i></i></button>
+          <button type="button" class="hot hot--on" style="left:49.91%;top:90.83%" data-name="PDF" data-st="Available" data-desc="Preview PDF files next to the task they belong to." aria-label="PDF: Available. Preview PDF files next to the task they belong to."><i></i></button>
+          <button type="button" class="hot hot--soon" style="left:86.70%;top:63.32%" data-name="Microsoft 365" data-st="Planned" data-desc="Sign in and sync with Microsoft 365. On our roadmap." aria-label="Microsoft 365: Planned. Sign in and sync with Microsoft 365. On our roadmap."><i></i></button>
+          <div class="tip" id="int-tip" role="status" aria-live="polite" hidden><b></b><em></em><span></span></div>
+        </div>
+      </div>
+      <p class="int__legend"><span><i class="hot-dot hot-dot--on"></i>Available now</span><span><i class="hot-dot hot-dot--soon"></i>On the roadmap</span><span class="int__note">Product names and logos belong to their owners.</span></p>
+    </div>
+  </section>
+
+  <!-- ============ 4c. HOW IT WORKS ============ -->
+  <section class="section" id="how" aria-labelledby="how-title">
+    <div class="container">
+      <div class="section__head">
+        <h2 id="how-title">From first idea to delivered project</h2>
+        <p>Three steps. No training, no long setup.</p>
+      </div>
+      <ol class="steps">
+        <li class="step">
+          <span class="step__n" aria-hidden="true">1</span>
+          <h3>Create your workspace</h3>
+          <p>Name your project, invite up to 5 teammates for free and pick the columns that match how you work.</p>
+        </li>
+        <li class="step">
+          <span class="step__n" aria-hidden="true">2</span>
+          <h3>Plan and sort ideas</h3>
+          <p>Break the work into tasks with owners and deadlines. Use a whiteboard to rank ideas, then turn sticky notes into real tasks.</p>
+        </li>
+        <li class="step">
+          <span class="step__n" aria-hidden="true">3</span>
+          <h3>Ship and review</h3>
+          <p>Follow progress on the board and the planner. Weekly reports and a project health score show what needs attention.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
   <!-- ============ 5. PRICING ============ -->
   <section class="section section--box" id="pricing" aria-labelledby="pricing-title">
     <div class="container">
@@ -419,7 +479,7 @@ all day.</span>
           <span class="plan__flag">Most popular</span>
           <h3>Team</h3>
           <p class="plan__for">For clubs and small startups</p>
-          <div class="plan__price"><strong data-month="9" data-year="7">9</strong><span>TND <span data-period-label>per user / month</span></span></div>
+          <div class="plan__price"><strong data-month="9" data-year="7">59</strong><span>TND <span data-period-label>per user / month</span></span></div>
           <ul class="plan__list">
 <li class="plan__inherit"><svg class="icon" aria-hidden="true"><use href="#i-check-circle"/></svg>Everything in Free</li>
 <li><svg class="icon" aria-hidden="true"><use href="#i-members"/></svg>Unlimited members</li>
@@ -449,6 +509,24 @@ all day.</span>
 </ul>
           <a href="#contact" class="btn btn--light btn--block btn--lg">Contact us</a>
         </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5b. FAQ ============ -->
+  <section class="section" id="faq" aria-labelledby="faq-title">
+    <div class="container">
+      <div class="section__head">
+        <h2 id="faq-title">Questions, answered</h2>
+        <p>Can't find yours? Write to <a class="link" href="mailto:hello@protask.space">hello@protask.space</a>.</p>
+      </div>
+      <div class="faq">
+        <details><summary>Is ProTask really free?</summary><p>Yes. The Free plan has no time limit and covers up to 5 members, unlimited Kanban boards, deadlines and team chat. You only pay if you need more people or the extra features of the Team plan.</p></details>
+        <details><summary>Who is ProTask for?</summary><p>Student teams, clubs and small startups that work on shared projects and want tasks, messages and files in one place.</p></details>
+        <details><summary>Which tools can I connect?</summary><p>You can link Google Drive and Dropbox files today, and open Word, Excel, PowerPoint and PDF files from your Files hub. Connections to AI assistants are planned.</p></details>
+        <details><summary>Do the AI assistants take decisions for us?</summary><p>No. They suggest, summarize and warn. You review everything and you can edit it before anything is saved.</p></details>
+        <details><summary>Which languages are supported?</summary><p>French, English and Arabic, including message translation inside the chat.</p></details>
+        <details><summary>Where can I read how my data is handled?</summary><p>See our <a class="link" href="privacy.html">privacy policy</a>, <a class="link" href="terms.html">terms of use</a> and <a class="link" href="cookies.html">cookie policy</a>.</p></details>
       </div>
     </div>
   </section>
@@ -511,7 +589,9 @@ all day.</span>
 <ul>
 <li><a href="#features">Features</a></li>
 <li><a href="#ai">AI assistant</a></li>
+<li><a href="#integrations">Integrations</a></li>
 <li><a href="#pricing">Pricing</a></li>
+<li><a href="#faq">FAQ</a></li>
 </ul>
 </nav>
 <nav aria-label="Account">
@@ -550,5 +630,6 @@ all day.</span>
 <!-- All the behaviour (menu, pricing switch, form) lives in this file -->
 <script src="js/nav.js"></script>
 <script src="js/main.js"></script>
+<script src="js/integrations.js"></script>
 </body>
 </html>
