@@ -136,6 +136,29 @@ Design principle kept throughout: the canvas is not a drawing toy. Every object 
 record — a task card is a task, a file card is a file, a sticky note is a comment on the
 project — so the board and the database never drift apart.
 
+## 8. Join Call — `call/`
+
+The whole call lifecycle, from the invitation that lands in a channel to the summary
+that lands back in the project. A call is not a separate app: it starts in
+`#design-review`, it inherits the project, and it ends by producing ProTask tasks.
+
+| File | Screen |
+|---|---|
+| `call-01-pre-call-setup.png` | Pre-call — camera preview, device pickers, background blur, participant list |
+| `call-02-schedule-call.png` | Schedule a call — date, duration, invite list, waiting room, linked task |
+| `call-03-incoming-invitation.png` | Incoming invitation — the ring, over a dimmed channel, with accept / decline / join in browser |
+| `call-04-joining.png` | Joining — connecting ring with the camera, mic and network checks passing |
+| `call-05-waiting-room.png` | Waiting room — who is in the call, who is queued, host notified |
+| `call-06-join-failed.png` | Join failed — camera in use, call ended, network lost, with the fixes |
+| `call-07-live-call.png` | Live call — gallery, active speaker, raised hand, mute, REC, control bar |
+| `call-08-screen-share.png` | Screen sharing — presenting a ProTask file, reactions over the share |
+| `call-09-participants-panel.png` | Participants — roles, mute states, invite by link, end for everyone |
+| `call-10-call-chat.png` | Call chat — in-call messages, shared files, send to channel, AI summary promise |
+
+Design principle kept throughout: every state names the next action. The ring says
+what accepting does, the waiting room says who will let you in, the failure screen says
+what to try, and the leave dialog separates leaving from ending the call for everyone.
+
 ## CdC coverage
 
 | Requirement | Covered in |
@@ -151,6 +174,7 @@ project — so the board and the database never drift apart.
 | AI assistant | dashboard, planner, files, reports |
 | French / English | Every screen keeps the language switch in the account pages |
 | Priority mapping / whiteboard | `whiteboard/whiteboard-01-priority-mapping.png` |
+| Voice / video calls | `call/call-03-incoming-invitation.png` … `call/call-10-call-chat.png` |
 
 ## Rebuild notes for implementation
 
@@ -162,3 +186,6 @@ project — so the board and the database never drift apart.
   backend for accounts, projects, tasks, messages and file integrations.
 - The whiteboard keeps the workspace shell and adds one canvas view. Objects are
   positioned by the server, so the board looks the same for everyone in the project.
+- The call takes over the screen once it starts, but it never leaves the project: the
+  channel, the files and the participants all stay one click away, and the summary
+  returns to the channel it came from.
