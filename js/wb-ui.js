@@ -55,7 +55,6 @@
     }).join('');
     var empty = S.boards.length ? '<div class="wbg-empty"><h3>No whiteboard matches</h3><p>Try another word, or clear the filters.</p><button class="btn btn--line" type="button" data-clear>Clear filters</button></div>' : '<div class="wbg-empty"><h3>No whiteboards yet</h3><p>Start with a template, or open a blank canvas.</p><button class="btn btn--dark" type="button" data-new>New whiteboard</button></div>';
     page.innerHTML = '<div class="wbg"><header class="wbg-head"><div><h1>Whiteboards</h1><p>Map ideas, plan sprints and turn sticky notes into real tasks, on one shared canvas.</p></div><button class="btn btn--dark" type="button" data-new>' + icon('plus', 16) + 'New whiteboard</button></header>' +
-      '<section aria-labelledby="wbg-t1"><h2 id="wbg-t1" class="wbg-h2">Start from a template</h2><div class="wbg-tpls">' + tpls + '</div></section>' +
       '<section aria-labelledby="wbg-t2"><div class="wbg-bar"><h2 id="wbg-t2" class="wbg-h2">Your whiteboards <small>' + list.length + '</small></h2><div class="wbg-f"><div class="wbg-seg" role="group" aria-label="Filter"><button type="button" data-f="all" aria-pressed="' + (gf === 'all') + '">All</button><button type="button" data-f="star" aria-pressed="' + (gf === 'star') + '">Starred</button></div><label class="sr-only" for="wbg-p">Project</label><select id="wbg-p"><option value="all">All projects</option>' + PT.DATA.projects.map(function (p) { return '<option value="' + p.id + '"' + (gp === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select><label class="sr-only" for="wbg-q">Search whiteboards</label><input id="wbg-q" type="search" placeholder="Search whiteboards" value="' + esc(gq) + '" autocomplete="off"></div></div>' + (list.length ? '<div class="wbg-grid">' + cards + '</div>' : empty) + '</section></div>';
     document.title = 'Whiteboards · ProTask';
     var qi = $('#wbg-q', page);
@@ -71,11 +70,11 @@
     };
   }
 
-  WB.panel = function () {
+  WB.panel = function (mode) {
     var PT = window.PT, esc = PT.esc, icon = PT.icon, S = WB.load(), cid = id(), sorted = S.boards.slice().sort(function (a, b) { return b.updated - a.updated; });
     var row = function (b) { var p = PT.P(b.p) || { color: '#98a2b3' }; return '<a class="pn-i' + (b.id === cid ? ' is-active' : '') + '" href="whiteboard.html?b=' + b.id + '"><i class="pn-dot" style="background:' + p.color + '"></i><span class="pn-l">' + esc(b.title) + '</span>' + (b.star ? '<span class="wbp-s" aria-label="Starred">' + WB.SVG(WB.TI.star, 14) + '</span>' : '') + '</a>'; };
     var st = sorted.filter(function (b) { return b.star; }), rest = sorted.filter(function (b) { return !b.star; });
-    return '<div class="pn-head"><h2>Whiteboards</h2><button class="btn btn--dark" type="button" data-act="wbnew">' + icon('plus', 16) + 'New</button></div><div class="pn-scroll"><a class="pn-i' + (!cid ? ' is-active' : '') + '" href="whiteboard.html">' + icon('whiteboard', 18) + '<span class="pn-l">All whiteboards</span><small>' + S.boards.length + '</small></a>' +
+    return '<div class="pn-head"><h2>Whiteboards</h2><button class="btn btn--dark" type="button" data-act="wbnew">' + icon('plus', 16) + 'New</button></div><div class="pn-scroll"><a class="pn-i' + (mode === 'taskmap' ? ' is-active' : '') + '" href="taskmap.html"><span class="pn-ic">' + WB.SVG('<circle cx="12" cy="12" r="2.4"/><circle cx="4.5" cy="6" r="1.8"/><circle cx="4.5" cy="18" r="1.8"/><circle cx="19.5" cy="6" r="1.8"/><circle cx="19.5" cy="18" r="1.8"/><path d="M9.8 11L6 7M9.8 13L6 17M14.2 11L18 7M14.2 13L18 17"/>', 18) + '</span><span class="pn-l">Task map</span><small>New</small></a><a class="pn-i' + (!cid && mode !== 'taskmap' ? ' is-active' : '') + '" href="whiteboard.html">' + icon('whiteboard', 18) + '<span class="pn-l">All whiteboards</span><small>' + S.boards.length + '</small></a>' +
       (st.length ? '<div class="pn-h"><span>Starred</span></div>' + st.map(row).join('') : '') + '<div class="pn-h"><span>Recent</span></div>' + (rest.length ? rest.map(row).join('') : '<p class="wbp-none">No other whiteboards yet.</p>') + '</div><div class="pn-foot"><a class="prio" href="board.html?p=all&mine=1">' + icon('tasks', 16) + 'Notes you turn into tasks appear on your Board</a></div>';
   };
 

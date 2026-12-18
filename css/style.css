@@ -521,7 +521,6 @@ section[id]{scroll-margin-top:96px}
 .note b{display:block;color:var(--ink);font-weight:600;margin-bottom:1px}
 @media (max-width:700px){.board__meta{display:none}.board__cols{grid-template-columns:1fr}}
 
-<<<<<<< HEAD
 
 /* =========================================================
    12. TOOL ECOSYSTEM (landing page)
@@ -580,7 +579,6 @@ section[id]{scroll-margin-top:96px}
   .ecosystem__bottom{padding:16px 12px}
   .ecosystem__bottom>div{justify-content:center;gap:9px}
 }
-=======
 /* =========================================================
    12. INTEGRATIONS, HOW IT WORKS, FAQ (added)
    ========================================================= */
@@ -640,4 +638,3 @@ section[id]{scroll-margin-top:96px}
 }
 @media (max-width:520px){.faq summary{font-size:16px;padding:16px}.faq details p{padding:0 16px 16px}.int__list li{padding:12px}}
 @media (prefers-reduced-motion:reduce){.step,.faq summary::after,.stage__map,.hot i{transition:none}.stage__map{transform:none!important}.stage-cursor{display:none}}
->>>>>>> b196654 (New update; Whiteboards, wb-store and integration.js)

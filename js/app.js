@@ -131,7 +131,7 @@
       it('inbox', 'Inbox', { act: 'inbox', dot: unread > 0 }) +
       it('chat', 'Chat', { href: 'chat.html', on: ctx.page === 'chat' || ctx.page === 'channel', dot: chatUnread() > 0 }) +
       it('folder', 'Files', { href: 'files.html', on: /^(files|connections|connect|upload)$/.test(ctx.page) }) +
-      it('whiteboard', 'Boards', { href: 'whiteboard.html', on: ctx.page === 'whiteboard' }) +
+      it('whiteboard', 'Boards', { href: 'whiteboard.html', on: ctx.page === 'whiteboard' || ctx.page === 'taskmap' }) +
       it('users', 'Teams', { act: 'teams' }) +
       it('reports', 'Reports', { href: 'reports.html', on: /^reports/.test(ctx.page) }) +
       '<div class="rail-sp"></div>' +
@@ -145,6 +145,7 @@
     if (/^(files|connections|connect|upload)$/.test(ctx.page)) return filesPanelHTML();
     if (/^reports/.test(ctx.page)) return rpPanelHTML();
     if (ctx.page === 'whiteboard') return window.PTWB.panel();
+    if (ctx.page === 'taskmap') return window.PTTM.panel();
     if (ctx.page === 'channel') return (chanById(ctx.c) || {}).type === 'dm' ? dmPanelHTML() : chatPanelHTML();
     var unread = unreadCount(), onProject = ctx.page === 'project' || ctx.page === 'chat' || (ctx.page === 'board' && !ctx.mine);
     var priorities = open(tasks).filter(function (t) { return t.who === DATA.me && t.due <= 0; }).length;
@@ -3411,33 +3412,41 @@
   function refresh() {
     renderSidebar();
     pageEl.className = 'page';
-    if (ctx.page === 'home') renderHome(); else if (ctx.page === 'project') renderProject(); else if (ctx.page === 'chat') renderChat(); else if (ctx.page === 'channel') renderChannel(); else if (ctx.page === 'planner') renderPlanner(); else if (ctx.page === 'files') renderFiles(); else if (ctx.page === 'connections') renderConn(); else if (ctx.page === 'connect') renderConnect(); else if (ctx.page === 'upload') renderUpload(); else if (ctx.page === 'reports') renderReports(); else if (ctx.page === 'reports-member') renderRMember(); else if (ctx.page === 'reports-sprint') renderSprint(); else if (ctx.page === 'reports-milestones') renderMilestones(); else if (ctx.page === 'reports-activity') renderActivity(); else if (ctx.page === 'reports-export') renderExport(); else if (ctx.page === 'settings') renderSettings(); else if (ctx.page === 'whiteboard') { pageEl.className = 'page page--wb'; window.PTWB.render(); } else renderBoard();
+    if (ctx.page === 'home') renderHome(); else if (ctx.page === 'project') renderProject(); else if (ctx.page === 'chat') renderChat(); else if (ctx.page === 'channel') renderChannel(); else if (ctx.page === 'planner') renderPlanner(); else if (ctx.page === 'files') renderFiles(); else if (ctx.page === 'connections') renderConn(); else if (ctx.page === 'connect') renderConnect(); else if (ctx.page === 'upload') renderUpload(); else if (ctx.page === 'reports') renderReports(); else if (ctx.page === 'reports-member') renderRMember(); else if (ctx.page === 'reports-sprint') renderSprint(); else if (ctx.page === 'reports-milestones') renderMilestones(); else if (ctx.page === 'reports-activity') renderActivity(); else if (ctx.page === 'reports-export') renderExport(); else if (ctx.page === 'settings') renderSettings(); else if (ctx.page === 'whiteboard') { pageEl.className = 'page page--wb'; window.PTWB.render(); } else if (ctx.page === 'taskmap') { pageEl.className = 'page page--wb'; window.PTTM.render(); } else renderBoard();
   }
   function start() {
     root = document.getElementById('app');
     ctx.page = document.body.getAttribute('data-page') || 'home';
     ctx.p = qs.get('p') || 'p1';
-    if (ctx.page === 'board') {
-      ctx.mine = qs.get('mine') === '1';
-      if (ctx.mine) bf.who = DATA.me;
-      if (qs.get('who')) bf.who = qs.get('who');
-      if (qs.get('view') === 'list') bf.view = 'list';
+        var t = document.title;
+    if (ctx.page === 'project') document.title = (P(ctx.p) || {}).name + ' · ProTask';
+    else if (ctx.page === 'channel') document.title = '#' + (chanById(ctx.c) || {}).name + ' · ProTask';
+    else if (ctx.page === 'chat') document.title = 'Chat · ProTask';
+    else if (ctx.page === 'planner') document.title = 'Planner · ProTask';
+    else if (ctx.page === 'files') document.title = 'Files · ProTask';
+    else if (ctx.page === 'connections') document.title = 'Connections · ProTask';
+    else if (ctx.page === 'connect') document.title = 'Connect · ProTask';
+    else if (ctx.page === 'upload') document.title = 'Upload files · ProTask';
+    else if (ctx.page === 'reports') document.title = 'Reports · ProTask';
+    else if (ctx.page === 'reports-member') document.title = 'Member performance · ProTask';
+    else if (ctx.page === 'reports-sprint') document.title = 'Sprint report · ProTask';
+    else if (ctx.page === 'reports-milestones') document.title = 'Milestones · ProTask';
+    else if (ctx.page === 'reports-activity') document.title = 'Activity log · ProTask';
+    else if (ctx.page === 'reports-export') document.title = 'Export reports · ProTask';
+    else if (ctx.page === 'settings') document.title = (STT[ctx.s] || 'Profile') + ' · Settings · ProTask';
+    else if (ctx.page === 'whiteboard') {
+      if (!/ · ProTask$/.test(document.title)) document.title = 'Whiteboards · ProTask';
     }
-    ctx.c = qs.get('c') || 'design-review';
-    if (ctx.page === 'settings') { ctx.s = STT[qs.get('s')] ? qs.get('s') : 'profile'; if (qs.get('p') && P(qs.get('p'))) rp.p = qs.get('p'); }
-    if (qs.get('d') !== null && !isNaN(+qs.get('d'))) pl.day = +qs.get('d');
-    if (['week', 'timeline', 'requests', 'insights'].indexOf(qs.get('view')) > -1 && ctx.page === 'planner') pl.view = qs.get('view');
-    if (ctx.page === 'files') { if (qs.get('p') && P(qs.get('p'))) fl.p = qs.get('p'); if (qs.get('q')) fl.q = qs.get('q'); if (FNAV[qs.get('nav')] || /^folder:/.test(qs.get('nav') || '')) fl.nav = qs.get('nav'); }
-    if (/^reports/.test(ctx.page)) { if (qs.get('p') && P(qs.get('p'))) rp.p = qs.get('p'); if (RPER[qs.get('d')]) rp.d = +qs.get('d'); }
-    pjApply(); buildShell(); refresh();
-    if (ctx.page === 'files') { try { var tm = sessionStorage.getItem('protask.files.toast'); if (tm) { sessionStorage.removeItem('protask.files.toast'); toast(tm); } } catch (e) {} }
-    if (ctx.page === 'files' && qs.get('f')) { var pf0 = fById(qs.get('f')); if (pf0) { fl.sel = pf0.id; drawFiles(); fpOpen(pf0); } }
-<<<<<<< HEAD
-    var t = document.title; if (ctx.page === 'project') document.title = (P(ctx.p) || {}).name + ' · ProTask'; else if (ctx.page === 'channel') document.title = '#' + (chanById(ctx.c) || {}).name + ' · ProTask'; else if (ctx.page === 'chat') document.title = 'Chat · ProTask'; else if (ctx.page === 'planner') document.title = 'Planner · ProTask'; else if (ctx.page === 'files') document.title = 'Files · ProTask'; else if (ctx.page === 'connections') document.title = 'Connections · ProTask'; else if (ctx.page === 'connect') document.title = 'Connect · ProTask'; else if (ctx.page === 'upload') document.title = 'Upload files · ProTask'; else if (ctx.page === 'reports') document.title = 'Reports · ProTask'; else if (ctx.page === 'reports-member') document.title = 'Member performance · ProTask'; else if (ctx.page === 'reports-sprint') document.title = 'Sprint report · ProTask'; else if (ctx.page === 'reports-milestones') document.title = 'Milestones · ProTask'; else if (ctx.page === 'reports-activity') document.title = 'Activity log · ProTask'; else if (ctx.page === 'reports-export') document.title = 'Export reports · ProTask'; else if (ctx.page === 'settings') document.title = (STT[ctx.s] || 'Profile') + ' · Settings · ProTask'; else if (ctx.page === 'board') document.title = (ctx.mine ? 'My tasks' : 'Board') + ' · ProTask';
+    else if (ctx.page === 'taskmap') {
+      if (!/ · ProTask$/.test(document.title)) document.title = 'Task map · ProTask';
+    }
+    else if (ctx.page === 'board') document.title = (ctx.mine ? 'My tasks' : 'Board') + ' · ProTask';
   }
+
   /* ---------- 9. Start ----------
      The dashboard is a protected page. Render it only after the backend
      confirms the session and returns the user's workspace. */
+
   function showSessionError() {
     root = document.getElementById('app');
     if (!root) return;
@@ -3468,10 +3477,9 @@
         return;
       }
 
-      // Existing users can access the dashboard even if they have not
-      // completed the optional profile setup flow.
       reloadStores();
       start();
+
       if (api.online) {
         var badge = document.querySelector('[data-live]');
         if (badge) badge.textContent = 'Live';
@@ -3485,15 +3493,23 @@
     document.addEventListener('DOMContentLoaded', startWithApi);
   } else {
     startWithApi();
-=======
-    var t = document.title; if (ctx.page === 'project') document.title = (P(ctx.p) || {}).name + ' · ProTask'; else if (ctx.page === 'channel') document.title = '#' + (chanById(ctx.c) || {}).name + ' · ProTask'; else if (ctx.page === 'chat') document.title = 'Chat · ProTask'; else if (ctx.page === 'planner') document.title = 'Planner · ProTask'; else if (ctx.page === 'files') document.title = 'Files · ProTask'; else if (ctx.page === 'connections') document.title = 'Connections · ProTask'; else if (ctx.page === 'connect') document.title = 'Connect · ProTask'; else if (ctx.page === 'upload') document.title = 'Upload files · ProTask'; else if (ctx.page === 'reports') document.title = 'Reports · ProTask'; else if (ctx.page === 'reports-member') document.title = 'Member performance · ProTask'; else if (ctx.page === 'reports-sprint') document.title = 'Sprint report · ProTask'; else if (ctx.page === 'reports-milestones') document.title = 'Milestones · ProTask'; else if (ctx.page === 'reports-activity') document.title = 'Activity log · ProTask'; else if (ctx.page === 'reports-export') document.title = 'Export reports · ProTask'; else if (ctx.page === 'settings') document.title = (STT[ctx.s] || 'Profile') + ' · Settings · ProTask'; else if (ctx.page === 'whiteboard') { if (!/ · ProTask$/.test(document.title)) document.title = 'Whiteboards · ProTask'; } else if (ctx.page === 'board') document.title = (ctx.mine ? 'My tasks' : 'Board') + ' · ProTask';
->>>>>>> b196654 (New update; Whiteboards, wb-store and integration.js)
   }
+
   /* Small bridge for the whiteboard scripts (they load before this file). */
   window.PT = {
-    DATA: DATA, icon: icon, avatar: avatar, esc: esc, toast: toast, openPop: openPop, closePop: closePop, modalShell: modalShell, openOverlay: openOverlay, closeOverlay: closeOverlay,
-    tasks: function () { return tasks; }, saveTasks: save, P: P, M: M, STATUS: STATUS, dueLabel: dueLabel, fDate: fDate, dateOf: dateOf, ctx: ctx, qs: qs,
-    files: function () { return DATA.files || []; }, renderSidebar: function () { renderSidebar(); }, page: function () { return pageEl; }, root: function () { return root; }, me: function () { return DATA.me; }
+    DATA: DATA, icon: icon, avatar: avatar, esc: esc, toast: toast,
+    openPop: openPop, closePop: closePop, modalShell: modalShell,
+    openOverlay: openOverlay, closeOverlay: closeOverlay,
+    tasks: function () { return tasks; },
+    saveTasks: save,
+    P: P, M: M, STATUS: STATUS,
+    dueLabel: dueLabel, fDate: fDate, dateOf: dateOf,
+    ctx: ctx, qs: qs,
+    files: function () { return DATA.files || []; },
+    renderSidebar: function () { renderSidebar(); },
+    page: function () { return pageEl; },
+    root: function () { return root; },
+    me: function () { return DATA.me; }
   };
   start();
 })();
