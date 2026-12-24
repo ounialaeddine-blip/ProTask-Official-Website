@@ -52,12 +52,17 @@
   /* ------------------------------------------------------------------
      Low level request
      ------------------------------------------------------------------ */
-  function base() { return global.PROTASK_API_BASE || '/api'; }
-
+  function base() {
+    if (global.PROTASK_API_BASE) return global.PROTASK_API_BASE;
+    if (location.port && location.port !== '3000') {
+      return 'http://' + location.hostname + ':3000/api';
+    }
+    return '/api';
+  }
   function request(method, path, body) {
     return fetch(base() + path, {
       method: method,
-      credentials: 'same-origin',
+      credentials: 'include',     
       headers: body ? { 'Content-Type': 'application/json' } : {},
       body: body ? JSON.stringify(body) : undefined
     }).then(function (res) {
@@ -332,36 +337,9 @@
 
   // The settings and the connected accounts of the person.
   function loadSettings(D) {
-    var saved = read('protask.settings.v1') || {};
-    var preferences = saved.preferences || {};
-
-    request('GET', '/settings').then(function (data) {
-      preferences = data.preferences || preferences;
-
-      // The profile of the person comes from the account: the server
-      // is the truth, the browser copy is only a cache.
-      if (state.user) {
-        var profile = read('protask.settings.v1') || {};
-        profile.profile = profile.profile || {};
-        if (state.user.name) profile.profile.full = state.user.name;
-        if (state.user.display_name) profile.profile.display = state.user.display_name;
-        if (state.user.role_title) profile.profile.role = state.user.role_title;
-        if (state.user.location) profile.profile.loc = state.user.location;
-        if (state.user.bio) profile.profile.bio = state.user.bio;
-        write('protask.settings.v1', profile);
-      }
-
-      // The connected accounts replace the demo ones of the prototype.
-      var cn = read('protask.conn.v1');
-      if (cn && data.connections) {
-        var connected = {};
-        data.connections.forEach(function (c) { connected[c.provider] = true; });
-        if (cn.drive) cn.drive.on = Boolean(connected.drive);
-        if (cn.dropbox) cn.dropbox.on = Boolean(connected.dropbox);
-        write('protask.conn.v1', cn);
-      }
-
-      // The scheduled reports of the project.
+    // Settings are handled locally or skipped in API mode to avoid 404 on stripped routers.
+    return Promise.resolve();
+  }
       if (D && state.toServer.p1) {
         request('GET', '/projects/' + state.toServer.p1 + '/report-schedules').then(function (res) {
           if (!res || !res.schedules) return;

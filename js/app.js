@@ -3477,16 +3477,17 @@
         return;
       }
 
-      reloadStores();
       start();
+      refresh();
 
       if (api.online) {
         var badge = document.querySelector('[data-live]');
         if (badge) badge.textContent = 'Live';
       }
-    }).catch(function () {
-      showSessionError();
-    });
+    }).catch(function (err) {
+  console.error('[ProTask Dashboard Initialization Error]', err);
+  showSessionError();
+  });
   }
 
   if (document.readyState === 'loading') {
