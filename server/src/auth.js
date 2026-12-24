@@ -159,7 +159,7 @@ export function requireAuth(req, res, next) {
 export function setSessionCookie(res, token) {
   res.cookie(config.sessionCookie, token, {
     httpOnly: true,
-    sameSite: config.secureCookies ? 'none' : 'lax',
+    sameSite: 'lax',
     secure: config.secureCookies,
     maxAge: config.sessionDays * 24 * 60 * 60 * 1000,
     path: '/'

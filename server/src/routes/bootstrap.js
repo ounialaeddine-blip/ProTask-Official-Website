@@ -63,7 +63,7 @@ function shapeFile(f) {
   };
 }
 
-router.get('/', requireAuth, async (req, res, next) => {
+router.get('/bootstrap', requireAuth, async (req, res, next) => {
   try {
     const userId = req.user.id;
 

@@ -9,3 +9,7 @@ Thumbs.db
 
 # The files that are built.
 *.log
+
+# Old database copies and their lock files must never be committed.
+server/.pgdata.old/
+server/.pgdata*/

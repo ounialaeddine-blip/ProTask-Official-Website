@@ -3,7 +3,7 @@
    Needs js/app-data.js first. Vanilla JS, no build step.
    Sections: 1 helpers  2 store  3 shell  4 overlays  5 Home  6 Project  7 Board  8 start
    ========================================================= */
-(function () {
+function ptMain() {
   'use strict';
 
   /* ---------- 1. Helpers ---------- */
@@ -3418,7 +3418,9 @@
     root = document.getElementById('app');
     ctx.page = document.body.getAttribute('data-page') || 'home';
     ctx.p = qs.get('p') || 'p1';
-        var t = document.title;
+    ctx.c = qs.get('c') || null;
+    ctx.s = qs.get('s') || 'profile';
+    ctx.mine = qs.get('mine') === '1';
     if (ctx.page === 'project') document.title = (P(ctx.p) || {}).name + ' · ProTask';
     else if (ctx.page === 'channel') document.title = '#' + (chanById(ctx.c) || {}).name + ' · ProTask';
     else if (ctx.page === 'chat') document.title = 'Chat · ProTask';
@@ -3441,59 +3443,8 @@
       if (!/ · ProTask$/.test(document.title)) document.title = 'Task map · ProTask';
     }
     else if (ctx.page === 'board') document.title = (ctx.mine ? 'My tasks' : 'Board') + ' · ProTask';
-  }
-
-  /* ---------- 9. Start ----------
-     The dashboard is a protected page. Render it only after the backend
-     confirms the session and returns the user's workspace. */
-
-  function showSessionError() {
-    root = document.getElementById('app');
-    if (!root) return;
-    root.innerHTML =
-      '<main role="alert" style="max-width:560px;margin:12vh auto;padding:32px;font:16px/1.6 system-ui,sans-serif;color:#20202a">' +
-      '<h1 style="margin:0 0 12px">We could not verify your session</h1>' +
-      '<p style="margin:0 0 20px">ProTask could not connect to the server. Check your connection and try again. Your workspace has not been loaded.</p>' +
-      '<button type="button" id="session-retry" style="padding:10px 16px;cursor:pointer">Try again</button> ' +
-      '<a href="login.html" style="margin-left:12px">Back to sign in</a></main>';
-    var retry = document.getElementById('session-retry');
-    if (retry) retry.addEventListener('click', function () { location.reload(); });
-  }
-
-  function startWithApi() {
-    var api = window.ProTaskApi;
-    if (!api || !api.boot) {
-      showSessionError();
-      return;
-    }
-
-    api.boot(DATA).then(function (data) {
-      if (!data) {
-        if (api.errorStatus === 401) {
-          location.replace('login.html');
-          return;
-        }
-        showSessionError();
-        return;
-      }
-
-      start();
-      refresh();
-
-      if (api.online) {
-        var badge = document.querySelector('[data-live]');
-        if (badge) badge.textContent = 'Live';
-      }
-    }).catch(function (err) {
-  console.error('[ProTask Dashboard Initialization Error]', err);
-  showSessionError();
-  });
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', startWithApi);
-  } else {
-    startWithApi();
+    buildShell();
+    refresh();
   }
 
   /* Small bridge for the whiteboard scripts (they load before this file). */
@@ -3513,4 +3464,48 @@
     me: function () { return DATA.me; }
   };
   start();
-})();
+}
+
+/* ---------- Start ----------
+   The dashboard is a protected page. The workspace is read from the API
+   BEFORE the app runs, so every store in ptMain() starts with the server's
+   data. A 401 sends the person to the sign-in page; anything else shows a
+   message that says what is really wrong. */
+(function () {
+  function showError(title, text, err) {
+    var root = document.getElementById('app');
+    if (!root) return;
+    root.innerHTML =
+      '<main role="alert" style="max-width:560px;margin:12vh auto;padding:32px;font:16px/1.6 system-ui,sans-serif;color:#20202a">' +
+      '<h1 style="margin:0 0 12px"></h1><p style="margin:0 0 20px"></p>' +
+      '<pre style="white-space:pre-wrap;font-size:13px;color:#64748b;margin:0 0 20px"></pre>' +
+      '<button type="button" id="session-retry" style="padding:10px 16px;cursor:pointer">Try again</button> ' +
+      '<a href="login.html" style="margin-left:12px">Back to sign in</a></main>';
+    root.querySelector('h1').textContent = title;
+    root.querySelector('p').textContent = text;
+    root.querySelector('pre').textContent = err ? String(err.message || err) : '';
+    document.getElementById('session-retry').addEventListener('click', function () { location.reload(); });
+  }
+
+  function go() {
+    var api = window.ProTaskApi;
+    if (!api || !api.boot) { showError('The page is incomplete', 'js/api.js did not load.'); return; }
+    api.boot(DATA).then(function (data) {
+      if (!data) {
+        var st = api.errorStatus;
+        if (st === 401) { location.replace('login.html'); return; }
+        if (st === undefined || st === null || st === 404 || st === 405 || st === 501) {
+          showError('The ProTask server is not running',
+            'Start it with "npm start" in the server folder, then open http://localhost:3000/login.html (not Live Server).', api.error);
+        } else {
+          showError('The server could not load your workspace', 'Server answered with status ' + st + '. Check the terminal where the server runs.', api.error);
+        }
+        return;
+      }
+      try { ptMain(); }
+      catch (e) { console.error(e); showError('This page crashed while drawing', 'This is a bug in the page code, not your connection.', e); }
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+}());
