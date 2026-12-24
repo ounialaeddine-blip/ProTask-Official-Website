@@ -58,7 +58,6 @@ curl -s -b "protask_session=$(curl -s -X POST http://localhost:3000/api/auth/log
 
 - **No `.env`** → defaults apply: `secureCookies=false` → cookie `sameSite=lax`. If you use Live Server on :5500, `sameSite=lax` cookies are **not** sent cross-origin, which was the root cause of "We could not verify your session". The server on :3000 avoids this entirely because it's same-origin.
 - **Mail transport** → default `'console'` → verification/reset links print to the server terminal, not sent by email.
-- **Removed routers** → `POST /api/projects`, `POST /api/tasks`, etc. return 404 because those routes were deliberately stripped out. Only `/api/auth/*` and `/api/bootstrap` remain.
 - **Live Server alternative** → if you absolutely need Live Server (:5500), create a `.env` file with `SECURE_COOKIES=true`. But `sameSite=none` + `secure` cookies over `http://localhost` are unreliable; the built-in server on :3000 is the recommended path.
 
 ## What's verified working
@@ -68,9 +67,5 @@ curl -s -b "protask_session=$(curl -s -X POST http://localhost:3000/api/auth/log
 - ✅ `/api/bootstrap` returns the workspace
 - ✅ `/api/auth/me` returns the signed‑in user
 - ✅ Static HTML served from `http://localhost:3000/login.html` (no Live Server needed)
-
-## What's excluded (by design)
-- The 10 routers that were removed (projects, tasks, chat, metrics, invitations, etc.) — they return 404 on purpose.
-- Full browser‑UI flow (the API endpoints above cover the core auth + bootstrap logic).
 
 Si une de ces étapes échoue, dis‑moi laquelle et je t'aide à comprendre pourquoi. Sinon, tu es prêt à continuer (prochainement : rôles, colonnes/tâches, ou restauration des routers si demandé).

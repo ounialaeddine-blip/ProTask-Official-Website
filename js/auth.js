@@ -58,23 +58,14 @@ function messageFor(status) {
   return `Something went wrong (${status}). Try again.`;
 }
 
-function apiBase() {
-  if (window.PROTASK_API_BASE) return window.PROTASK_API_BASE;
-  if (location.port && location.port !== '3000') {
-    return 'http://' + location.hostname + ':3000/api';
-  }
-  return '/api';
-}
-
 /* The API answers with JSON. Every error comes back the same way, so
    the page only has to read the message. */
 async function api(method, path, body) {
   let res;
   try {
-    const fullUrl = path.startsWith('http') ? path : apiBase() + path;
-    res = await fetch(fullUrl, {
+    res = await fetch(path, {
       method,
-      credentials: 'include',
+      credentials: 'same-origin',
       headers: body ? { 'Content-Type': 'application/json' } : {},
       body: body ? JSON.stringify(body) : undefined
     });
@@ -147,13 +138,13 @@ if (loginForm) {
     const button = loginForm.querySelector('button[type=submit]');
     busy(button, true, 'Log in');
     try {
-      const data = await api('POST', '/auth/login', {
+      const data = await api('POST', '/api/auth/login', {
         email: email.value.trim(),
         password: password.value
       });
       // The session cookie is set by the server, so the pages find the
       // person straight away.
-      window.location.href = 'dashboard.html';
+      window.location.href = (data && data.user && data.user.onboarding_done === false) ? 'onboarding.html' : 'dashboard.html';
     } catch (err) {
       busy(button, false, 'Log in');
       alertBox.classList.add('is-visible');
@@ -192,7 +183,7 @@ if (registerForm) {
     const button = registerForm.querySelector('button[type=submit]');
     busy(button, true, 'Create account');
     try {
-      await api('POST', '/auth/register', {
+      await api('POST', '/api/auth/register', {
         name: name.value.trim(),
         email: email.value.trim(),
         password: password.value,
@@ -228,7 +219,7 @@ if (registerForm) {
   const resend = document.querySelector('#resend');
   if (resend) resend.addEventListener('click', async () => {
     resend.disabled = true;
-    try { await api('POST', '/auth/resend-verification'); } catch (err) { /* ignore */ }
+    try { await api('POST', '/api/auth/resend-verification'); } catch (err) { /* ignore */ }
     let left = 60;
     const timer = setInterval(() => {
       resend.textContent = `Resend in ${left}s`;
@@ -252,7 +243,7 @@ if (forgotForm) {
     const button = forgotForm.querySelector('button[type=submit]');
     busy(button, true, 'Send reset link');
     try {
-      await api('POST', '/auth/forgot', { email: email.value.trim() });
+      await api('POST', '/api/auth/forgot', { email: email.value.trim() });
     } catch (err) { /* the same answer whether the account exists or not */ }
     document.querySelector('#sent-email').textContent = email.value.trim();
     showState('sent');                   // same neutral message whether the account exists or not
@@ -261,7 +252,7 @@ if (forgotForm) {
   const again = document.querySelector('#resend-link');
   if (again) again.addEventListener('click', async (e) => {
     e.preventDefault();
-    try { await api('POST', '/auth/forgot', { email: forgotForm.elements.email.value.trim() }); } catch (err) { /* ignore */ }
+    try { await api('POST', '/api/auth/forgot', { email: forgotForm.elements.email.value.trim() }); } catch (err) { /* ignore */ }
     again.textContent = 'link sent again';
   });
 }
@@ -294,7 +285,7 @@ if (resetForm) {
     const button = resetForm.querySelector('button[type=submit]');
     busy(button, true, 'Save new password');
     try {
-      await api('POST', '/auth/reset', {
+      await api('POST', '/api/auth/reset', {
         token: new URLSearchParams(location.search).get('token') || '',
         password: password.value
       });

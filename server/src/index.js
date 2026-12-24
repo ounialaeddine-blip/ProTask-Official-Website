@@ -16,7 +16,17 @@ import { requestLog, idempotency } from './middleware.js';
 import { log } from './log.js';
 
 import { router as authRouter } from './routes/auth.js';
+import { router as projectsRouter } from './routes/projects.js';
+import { router as tasksRouter } from './routes/tasks.js';
+import { inboxRouter, router as notificationsRouter } from './routes/inbox.js';
+import { metricsRouter } from './routes/metrics.js';
+import { chatRouter } from './routes/chat.js';
+import { plannerRouter } from './routes/planner.js';
 import { bootstrapRouter } from './routes/bootstrap.js';
+import { router as filesRouter } from './routes/files.js';
+import { router as settingsRouter } from './routes/settings.js';
+import { router as reportsRouter } from './routes/reports.js';
+import { router as invitationsRouter } from './routes/invitations.js';
 
 export function createApp() {
   const app = express();
@@ -50,7 +60,18 @@ export function createApp() {
   app.use('/api', idempotency);
 
   app.use('/api/auth', authRouter);
-  app.use('/api/bootstrap', bootstrapRouter);
+  app.use('/api/projects', projectsRouter);
+  app.use('/api', tasksRouter);
+  app.use('/api', inboxRouter);
+  app.use('/api', notificationsRouter);
+  app.use('/api', metricsRouter);
+  app.use('/api', chatRouter);
+  app.use('/api', plannerRouter);
+  app.use('/api', bootstrapRouter);
+  app.use('/api', filesRouter);
+  app.use('/api', settingsRouter);
+  app.use('/api', reportsRouter);
+  app.use('/api', invitationsRouter);
 
   // Anything that is not an API call is a page of the prototype.
   app.use(express.static(config.staticRoot, { extensions: ['html'], index: 'index.html' }));

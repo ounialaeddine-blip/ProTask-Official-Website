@@ -12,7 +12,10 @@ Give exact commands. Say what is simulated, unfinished or untested.
 Current state
 Front end: static HTML, CSS, vanilla JS. Data lives in localStorage.
 js/app.js is the shell and core pages; pages reach it through window.PT.
-Backend: not built. Check the code before assuming anything else exists.
+Backend: built in server/ (Express + PostgreSQL, PGlite in development). It mounts 12 routers in server/src/index.js: auth, projects, tasks, inbox, notifications, metrics, chat, planner, bootstrap, files, settings, reports, invitations.
+Never delete or unmount a router to make an error go away. Find the cause. Run `npm test` in server/ before and after every change (88 of 89 tests pass; the one known failure expects an offline dashboard).
+Pages only work from the same origin as the API: http://localhost:3000, started with `npm start` in server/. Never open them with Live Server.
+Never commit server/.pgdata, server/.pgdata.old or any database folder.
 Stack (CdC sections 8 and 9)
 Front end: HTML, CSS, vanilla JS. No framework or build step in version 1.
 Server: Node.js + Express, REST/JSON, one service serving front end and API.
