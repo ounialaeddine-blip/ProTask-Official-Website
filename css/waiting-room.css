@@ -1,0 +1,53 @@
+/* Swap these values for your own ProTask variables */
+/* Uses the tokens from css/app.css */
+.app .page.page--wr { padding: 0; background: var(--navy); }
+.wr {
+  --wr-bg: var(--navy); --wr-accent: var(--purple); --wr-text: #fff; --wr-muted: #b9c4d6;
+  --wr-surface: rgb(255 255 255 / .07); --wr-line: rgb(255 255 255 / .16);
+  --wr-danger: var(--red); --wr-ok: var(--green);
+  display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto 1fr;
+  gap: 24px; padding: 24px; min-block-size: 100%; box-sizing: border-box;
+  background: var(--wr-bg); color: var(--wr-text); font: 400 15px/1.5 Inter, system-ui, sans-serif;
+}
+.wr *, .wr *::before { box-sizing: border-box; }
+.wr [hidden] { display: none !important; }
+.wr h1, .wr h2, .wr h3 { font-family: var(--font-title); margin: 0; }
+.wr p { margin: 0; }
+.wr-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.wr-meeting { font-size: 18px; }
+.wr-help { flex-basis: 100%; color: var(--wr-muted); text-align: end; }
+.wr-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; }
+.wr-stage h1 { font-size: clamp(24px, 3.2vw, 38px); line-height: 1.2; }
+.wr-sub, .wr-status, .wr-note, .wr small { color: var(--wr-muted); }
+.wr-preview {
+  position: relative; inline-size: min(100%, 520px); aspect-ratio: 16 / 9;
+  display: grid; place-items: center; overflow: hidden;
+  background: #061528; border: 2px solid var(--wr-accent); border-radius: 20px;
+}
+.wr video { inline-size: 100%; block-size: 100%; object-fit: cover; transform: scaleX(-1); }
+.wr-time { position: absolute; inset-block-start: 10px; inset-inline-start: 10px; padding: 2px 10px; border-radius: 99px; background: rgb(0 0 0 / .55); font-size: 13px; }
+.wr meter { position: absolute; inset-block-end: 10px; inline-size: 40%; }
+.wr-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.app .wr .wr-btn { font: 500 14px Inter, system-ui, sans-serif; color: var(--wr-text); background: var(--wr-surface); border: 1px solid var(--wr-line); border-radius: 12px; padding: 11px 16px; min-block-size: 44px; cursor: pointer; }
+.app .wr .wr-btn:hover { border-color: #fff; }
+.app .wr .wr-btn[aria-pressed="true"] { background: var(--wr-accent); border-color: var(--wr-accent); }
+.app .wr .wr-btn.wr-leave { background: var(--wr-danger); border-color: var(--wr-danger); }
+.wr :focus-visible { outline: 3px solid #b4a5ff; outline-offset: 2px; }
+.wr-panel { align-self: center; display: flex; flex-direction: column; gap: 16px; padding: 22px; background: var(--wr-surface); border: 1px solid var(--wr-line); border-radius: 20px; }
+.wr-panel h3 { font-size: 16px; }
+.wr-count { margin-inline-start: 6px; padding: 1px 8px; border-radius: 6px; background: var(--wr-line); font-size: 13px; }
+.wr ul { list-style: none; margin: 0; padding: 0 0 16px; border-block-end: 1px solid var(--wr-line); }
+.wr li { display: flex; align-items: center; gap: 12px; padding-block: 8px; }
+.wr small { display: block; font-size: 13px; }
+.wr-avatar { position: relative; flex: none; display: grid; place-items: center; inline-size: 42px; aspect-ratio: 1; border-radius: 50%; background: var(--wr-accent); font-weight: 600; }
+.wr-big { inline-size: 84px; font-size: 26px; }
+.wr-live::after { content: ""; position: absolute; inset-block-end: 0; inset-inline-end: 0; inline-size: 11px; aspect-ratio: 1; border-radius: 50%; background: var(--wr-ok); border: 2px solid var(--wr-bg); }
+.wr-badge { padding: 1px 8px; border-radius: 6px; background: var(--wr-accent); font-size: 12px; }
+.wr-note { font-size: 13px; text-align: center; }
+.wr dialog { color: var(--wr-text); background: var(--wr-bg); border: 1px solid var(--wr-line); border-radius: 16px; padding: 24px; max-inline-size: 340px; }
+.wr dialog::backdrop { background: rgb(0 0 0 / .6); }
+.wr dialog form { display: flex; justify-content: flex-end; gap: 10px; margin-block-start: 18px; }
+.wr .avatar { border-color: transparent; }
+@media (max-width: 1200px) {
+  .wr { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+}

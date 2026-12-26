@@ -77,7 +77,7 @@ function ptMain() {
   try { readIds = JSON.parse(localStorage.getItem(KEY_READ)) || []; } catch (e) {}
   function isUnread(i) { return i.unread && readIds.indexOf(i.id) < 0; }
   function inboxOn() { var a = sv.nt.a; return DATA.inbox.filter(function (i) { return i.type === 'assigned' ? a.assign : (i.type === 'comment' || i.type === 'mention') ? a.comment : true; }); }
-  function unreadCount() { if (ctx.page === 'chat' || ctx.page === 'channel') return notifUnread(); return inboxOn().filter(isUnread).length; }
+  function unreadCount() { if (ctx.page === 'chat' || ctx.page === 'channel' || /^(schedule|join)-call$/.test(ctx.page)) return notifUnread(); return inboxOn().filter(isUnread).length; }
   function tasksOf(p) { return p === 'all' ? tasks : tasks.filter(function (t) { return t.p === p; }); }
   function open(ts) { return ts.filter(function (t) { return t.status !== 'done'; }); }
   function stats(ts) {
@@ -129,7 +129,7 @@ function ptMain() {
       it('tasks', 'My tasks', { href: 'board.html?p=all&mine=1', on: !!ctx.mine }) +
       it('calendar', 'Planner', { href: 'planner.html', on: ctx.page === 'planner' }) +
       it('inbox', 'Inbox', { act: 'inbox', dot: unread > 0 }) +
-      it('chat', 'Chat', { href: 'chat.html', on: ctx.page === 'chat' || ctx.page === 'channel', dot: chatUnread() > 0 }) +
+      it('chat', 'Chat', { href: 'chat.html', on: ctx.page === 'chat' || ctx.page === 'channel' || /^(schedule|join)-call$/.test(ctx.page), dot: chatUnread() > 0 }) +
       it('folder', 'Files', { href: 'files.html', on: /^(files|connections|connect|upload)$/.test(ctx.page) }) +
       it('whiteboard', 'Boards', { href: 'whiteboard.html', on: ctx.page === 'whiteboard' || ctx.page === 'taskmap' }) +
       it('users', 'Teams', { act: 'teams' }) +
@@ -146,6 +146,7 @@ function ptMain() {
     if (/^reports/.test(ctx.page)) return rpPanelHTML();
     if (ctx.page === 'whiteboard') return window.PTWB.panel();
     if (ctx.page === 'taskmap') return window.PTTM.panel();
+    if (/^(schedule|join)-call$/.test(ctx.page)) return chatPanelHTML();
     if (ctx.page === 'channel') return (chanById(ctx.c) || {}).type === 'dm' ? dmPanelHTML() : chatPanelHTML();
     var unread = unreadCount(), onProject = ctx.page === 'project' || ctx.page === 'chat' || (ctx.page === 'board' && !ctx.mine);
     var priorities = open(tasks).filter(function (t) { return t.who === DATA.me && t.due <= 0; }).length;
@@ -356,7 +357,7 @@ function ptMain() {
     if (act === 'toast') { closePop(); toast(a.getAttribute('data-msg')); }
     else if (act === 'newtask') newTaskModal();
     else if (act === 'invite') inviteModal();
-    else if (act === 'inbox') { if (ctx.page === 'chat' || ctx.page === 'channel') notifDrawer(); else inboxDrawer(); }
+    else if (act === 'inbox') { if (ctx.page === 'chat' || ctx.page === 'channel' || /^(schedule|join)-call$/.test(ctx.page)) notifDrawer(); else inboxDrawer(); }
     else if (act === 'newchannel') newChannelModal();
     else if (act === 'followups') followupsModal();
     else if (act === 'newevent') newEventModal({ kind: a.getAttribute('data-kind') || 'event' });
@@ -854,24 +855,28 @@ function ptMain() {
       '<button type="button" id="th-at" aria-label="Mention someone">@</button><button type="button" id="th-em" data-pop aria-label="Emoji">☺</button><button type="button" data-act="toast" data-msg="Voice messages are not planned yet." aria-label="Voice message">' + icon('chat', 18) + '</button></div><button class="btn btn--dark" type="submit" id="th-send" disabled>Send</button></form>';
     return head + '<div class="th-body">' + body + '</div>' + (chat.tab === 'thread' ? foot : '');
   }
+  function channelTabs(pid) {
+    var tabs = [['Overview', 'project.html?p=' + pid], ['Board', 'board.html?p=' + pid], ['List', 'board.html?p=' + pid + '&view=list'], ['Calendar'], ['Chat', 'chat.html', 1], ['Files', 'files.html?p=' + pid], ['Reports', 'reports.html?p=' + pid]];
+    return '<div class="tabs ch-tabs">' + tabs.map(function (t) {
+      return t[1] ? '<a class="tab ' + (t[2] ? 'is-active' : '') + '" href="' + t[1] + '" ' + (t[2] ? 'aria-current="page"' : '') + '>' + t[0] + '</a>' : '<button class="tab" type="button" aria-disabled="true" data-act="toast" data-msg="' + t[0] + ' is not built yet. It comes next.">' + t[0] + '</button>';
+    }).join('') + '</div>';
+  }
   function renderChannel() {
     var c = chanById(ctx.c) || DATA.channels[1]; ctx.c = c.id;
     if (!cs.read[c.id]) { cs.read[c.id] = 1; saveChat(); renderSidebar(); }
     var p = c.p ? P(c.p) : null, dm = c.type === 'dm';
     if (chat.details === null) chat.details = dm && innerWidth > 1300;
-    var tabs = p ? [['Overview', 'dashboard', 'project.html?p=' + p.id], ['Board', 'kanban', 'board.html?p=' + p.id], ['List', 'activity-log', 'board.html?p=' + p.id + '&view=list'], ['Calendar', 'due-date'], ['Chat', 'chat', 'chat.html', 1], ['Files', 'drive', 'files.html?p=' + p.id], ['Reports', 'activity-log', 'reports.html?p=' + p.id]] : [];
     var sub = dm ? (M(c.other).role + ' · ' + statusLabel(M(c.other).status)) : 'Shared channel · ' + c.members.length + ' members';
     var nm = dm ? c.name : '#' + c.name;
     pageEl.className = 'page page--chat';
     pageEl.innerHTML = '<div class="ch-wrap"><div class="ch-main"><header class="ch-head"><div class="ch-id">' + (dm ? avatar(c.other, 48) : '<span class="hash-tile lg">#</span>') + '<div><h1>' + esc(c.name) + '</h1><p>' + esc(sub) + ' ' + (dm ? '' : stack(c.members, 4, 24)) + '</p></div></div>' +
-      '<div class="ch-tools">' + (dm ? '' : '<button class="btn btn--soft" type="button" data-act="toast" data-msg="Calls are not planned yet. For now, use messages.">' + icon('chat', 18) + 'Join call</button>') +
+      '<div class="ch-tools">' + (dm ? '' : '<a class="btn btn--soft ch-sched" href="join-call.html?c=' + encodeURIComponent(c.id) + '">' + icon('chat', 18) + 'Join call</a><a class="btn btn--line ch-sched" href="schedule-call.html?c=' + encodeURIComponent(c.id) + '">' + icon('due-date', 18) + 'Schedule call</a>') +
       '<div class="ch-search" id="ch-search" hidden><label class="sr" for="cq">Search in this conversation</label><input id="cq" type="search" placeholder="Search messages" value="' + esc(chat.q) + '"></div>' +
       '<button class="icon-btn bordered" type="button" id="b-files" aria-label="Shared files" title="Shared files">' + icon('drive', 18) + '</button>' +
       '<button class="icon-btn bordered" type="button" id="b-search" aria-label="Search in conversation" title="Search in conversation">' + icon('search', 18) + '</button>' +
       '<button class="icon-btn bordered" type="button" id="b-mute" aria-pressed="' + chat.muted + '" aria-label="Mute notifications" title="Mute notifications">' + icon('bell', 18) + '</button>' +
       '<button class="icon-btn bordered ' + (chat.details ? 'on' : '') + '" type="button" id="b-info" aria-pressed="' + chat.details + '" aria-label="Show details" title="Details">' + icon('info', 18) + '</button></div></header>' +
-      (tabs.length ? '<div class="tabs ch-tabs" role="tablist">' + tabs.map(function (t) {
-        return t[2] ? '<a class="tab ' + (t[3] ? 'is-active' : '') + '" href="' + t[2] + '" ' + (t[3] ? 'aria-current="page"' : '') + '>' + t[0] + '</a>' : '<button class="tab" type="button" aria-disabled="true" data-act="toast" data-msg="' + t[0] + ' is not built yet. It comes next.">' + t[0] + '</button>'; }).join('') + '</div>' : '') +
+      (p ? channelTabs(p.id) : '') +
       '<div class="cm-list" id="cm-list" aria-live="polite" tabindex="0" aria-label="Messages"></div>' +
       '<form class="composer" id="composer" novalidate><div class="cp-tabs"><button type="button" class="is-active">Message</button><button type="button" data-act="toast" data-msg="Posts (long messages) are planned with the composer page.">Post</button></div>' +
       '<div class="cp-task" id="cp-task" hidden></div><div class="mention-list" id="mlist" hidden></div>' +
@@ -3412,7 +3417,8 @@ function ptMain() {
   function refresh() {
     renderSidebar();
     pageEl.className = 'page';
-    if (ctx.page === 'home') renderHome(); else if (ctx.page === 'project') renderProject(); else if (ctx.page === 'chat') renderChat(); else if (ctx.page === 'channel') renderChannel(); else if (ctx.page === 'planner') renderPlanner(); else if (ctx.page === 'files') renderFiles(); else if (ctx.page === 'connections') renderConn(); else if (ctx.page === 'connect') renderConnect(); else if (ctx.page === 'upload') renderUpload(); else if (ctx.page === 'reports') renderReports(); else if (ctx.page === 'reports-member') renderRMember(); else if (ctx.page === 'reports-sprint') renderSprint(); else if (ctx.page === 'reports-milestones') renderMilestones(); else if (ctx.page === 'reports-activity') renderActivity(); else if (ctx.page === 'reports-export') renderExport(); else if (ctx.page === 'settings') renderSettings(); else if (ctx.page === 'whiteboard') { pageEl.className = 'page page--wb'; window.PTWB.render(); } else if (ctx.page === 'taskmap') { pageEl.className = 'page page--wb'; window.PTTM.render(); } else renderBoard();
+    if (ctx.page === 'home') renderHome(); else if (ctx.page === 'project') renderProject(); else if (ctx.page === 'chat') renderChat(); else if (ctx.page === 'channel') renderChannel(); else if (ctx.page === 'schedule-call') { pageEl.className = 'page page--call'; window.PTCALL.render(); } else if (ctx.page === 'join-call') { pageEl.className = 'page page--call'; window.PTPRE.render(); } else if (ctx.page === 'planner') renderPlanner(); else if (ctx.page === 'files') renderFiles(); else if (ctx.page === 'connections') renderConn(); else if (ctx.page === 'connect') renderConnect(); else if (ctx.page === 'upload') renderUpload(); else if (ctx.page === 'reports') renderReports(); else if (ctx.page === 'reports-member') renderRMember(); else if (ctx.page === 'reports-sprint') renderSprint(); else if (ctx.page === 'reports-milestones') renderMilestones(); else if (ctx.page === 'reports-activity') renderActivity(); else if (ctx.page === 'reports-export') renderExport(); else if (ctx.page === 'settings') renderSettings(); else if (ctx.page === 'waiting') window.PTWR.render(); else if (ctx.page === 'join-failed') window.PTCall.failed(); else if (ctx.page === 'call-summary') window.PTSummary.render(); else if (ctx.page === 'live-call') window.PTLive.render();
+    else if (ctx.page === 'whiteboard') { pageEl.className = 'page page--wb'; window.PTWB.render(); } else if (ctx.page === 'taskmap') { pageEl.className = 'page page--wb'; window.PTTM.render(); } else renderBoard();
   }
   function start() {
     root = document.getElementById('app');
@@ -3424,6 +3430,8 @@ function ptMain() {
     if (ctx.page === 'project') document.title = (P(ctx.p) || {}).name + ' · ProTask';
     else if (ctx.page === 'channel') document.title = '#' + (chanById(ctx.c) || {}).name + ' · ProTask';
     else if (ctx.page === 'chat') document.title = 'Chat · ProTask';
+    else if (ctx.page === 'schedule-call') document.title = 'Schedule a call · ProTask';
+    else if (ctx.page === 'join-call') document.title = 'Ready to join · ProTask';
     else if (ctx.page === 'planner') document.title = 'Planner · ProTask';
     else if (ctx.page === 'files') document.title = 'Files · ProTask';
     else if (ctx.page === 'connections') document.title = 'Connections · ProTask';
@@ -3461,7 +3469,12 @@ function ptMain() {
     renderSidebar: function () { renderSidebar(); },
     page: function () { return pageEl; },
     root: function () { return root; },
-    me: function () { return DATA.me; }
+    me: function () { return DATA.me; },
+    stack: stack, channelTabs: channelTabs,
+    postMessage: function (cid, text) {
+      (cs.added[cid] = cs.added[cid] || []).push({ id: 'u' + Date.now(), who: DATA.me, ts: Date.now(), text: text });
+      saveChat();
+    }
   };
   start();
 }

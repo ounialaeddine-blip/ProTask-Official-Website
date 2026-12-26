@@ -1,0 +1,3 @@
+.app { --accent: #2DD4BF; } /* dot colour; use var(--blue) for pure blue */
+.call-ico { flex: none; vertical-align: middle; margin-inline-end: 6px; }
+.lc-b .call-ico, .cs-round .call-ico, [data-a="del"] .call-ico, .cs-icon .call-ico { margin: 0; }

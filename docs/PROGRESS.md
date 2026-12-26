@@ -19,3 +19,34 @@
 
 ## Open problems
 - `npm test`: 88 pass, 1 fails (offline dashboard, see above).
+
+## Calls: Schedule a call page (outside CdC v2, added at Aladdin's request)
+Done: schedule-call.html, css/calls.css, js/calls.js, hooks in js/app.js, "Schedule call" button on channel pages.
+Simulated: calls are saved in the browser only; no video, invitations or e-mail; the link opens nothing.
+Pre-call page (join-call.html, js/precall.js, css/precall.css): real camera/mic preview, local only; joining is not built.
+Joining screen (js/joining.js, css/joining.css): real device and server checks; no call yet.
+Next: incoming call (proposed), waiting room, join failed, live call, leave, summary.
+Fixed (2026-12-25, js/api.js): tasks made in the UI now reach the server; chat messages are no longer shown or sent twice. Tests added in server/test/bridge.test.js (90 of 91 pass).
+Still open:
+- A change made less than a second before closing the page can be lost; offline task changes are not queued across reloads.
+- Two tabs open on a task map can create the same new task twice.
+
+## Calls: connecting the flow, step 1 of 4 (2026-12-26)
+Done: js/call-flow.js holds the current call (ID, channel, title, mic, camera, waiting room). Pre-call saves it, the other screens read it. Mic/camera choices reach the live call.
+Next: 2) waiting room dead ends and one failure screen; 3) one entry path (incoming); 4) real summary and notes per call.
+Open problems: you still cannot get out of the waiting room; summary date/duration and notes are still demo; repo CLAUDE.md still says calls are outside the CdC.
+
+## Calls: connecting the flow, step 2 of 4 (2026-12-26)
+Done: the demo host admits you after 6 s; Leave in the waiting room returns to the channel; a connection failure during Joining shows the failure screen in place.
+Next: 3) one entry path (incoming call goes through Joining, host skips the waiting room); 4) real summary and notes per call.
+Open problems: the admit is simulated (no server signalling); summary date/duration and notes are still demo.
+
+## Calls: connecting the flow, step 3 of 4 (2026-12-26)
+Done: accepting an incoming call (and retrying a failed one) goes through Joining; the host of a scheduled call skips the waiting room. No server change.
+Next: 4) real summary (date, duration), notes per call, tasks in the channel's project.
+Open problems: the incoming call is a sample and rings only on incoming-call.html; no invitees yet, so the waiting room is only reachable by its address.
+
+## Calls: connecting the flow, step 4 of 4 (2026-12-26)
+Done: summary shows the real date, times and duration; notes are separated per call; action items create a task in the channel's project.
+Still simulated: participants, call chat, incoming call, host admit, audio and video between people. Calls, notes and schedules live in the browser only.
+Next: server routes and a migration for calls; then notifications; then a video service. Update CLAUDE.md and docs/ with the new CdC (calls are still listed as out of scope there).

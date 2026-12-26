@@ -1,0 +1,26 @@
+.app .lc dialog.cl { inline-size: min(440px, calc(100% - 24px)); max-block-size: calc(100dvh - 24px); margin: auto; padding: 0; border: 0; border-radius: 22px; background: #fff; color: var(--ink); overflow: auto; box-shadow: 0 30px 80px rgb(0 0 0 / .5); }
+.lc dialog.cl[open] { animation: cl-in .18s ease-out; }
+@keyframes cl-in { from { opacity: 0; scale: .96; } }
+.lc dialog.cl::backdrop { background: rgb(8 12 22 / .7); backdrop-filter: blur(3px); }
+.lc .cl form { display: block; }
+.cl-top { display: grid; justify-items: center; gap: 6px; padding: 24px 24px 18px; text-align: center; }
+.cl-top p { margin: 0; color: var(--grey); }
+.cl small { display: block; color: var(--grey); }
+.lc .cl h2 { font-size: 23px; }
+.cl-ic { display: grid; place-items: center; inline-size: 68px; block-size: 68px; border-radius: 50%; background: #fdeaea; color: var(--red); margin-block-end: 6px; }
+.cl-ic svg { inline-size: 30px; block-size: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.cl fieldset { border: 0; border-block: 1px solid var(--line); margin: 0; padding: 8px 14px; }
+.cl label { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 12px; cursor: pointer; }
+.cl label[hidden] { display: none; }
+.cl fieldset label:has(:checked) { background: var(--mist); }
+.cl label.is-locked { cursor: not-allowed; opacity: .6; }
+.cl input { inline-size: 20px; block-size: 20px; flex: none; margin: 0; accent-color: var(--purple); }
+.cl-tell { margin: 6px 14px; }
+.cl-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 16px 24px; border-block: 1px solid var(--line); }
+.app .lc .cl button { min-block-size: 44px; padding: 0 20px; border: 0; border-radius: 12px; font-weight: 600; }
+.app .lc .cl .cl-stay { background: none; color: var(--ink); }
+.app .lc .cl .cl-stay:hover { background: var(--mist); }
+.app .lc .cl .cl-go { background: var(--red); color: #fff; }
+.app .lc .cl :focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+.cl-foot { margin: 0; padding: 12px; text-align: center; font-size: 13px; color: var(--grey); }
+@media (prefers-reduced-motion: reduce) { .lc dialog.cl[open] { animation: none; } }
