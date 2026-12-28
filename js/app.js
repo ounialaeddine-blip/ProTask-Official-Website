@@ -3506,7 +3506,7 @@ function ptMain() {
     api.boot(DATA).then(function (data) {
       if (!data) {
         var st = api.errorStatus;
-        if (st === 401) { location.replace('login.html'); return; }
+        if (st === 401) { try { sessionStorage.removeItem('protask.shell.v1'); } catch (e) {} location.replace('login.html'); return; }
         if (st === undefined || st === null || st === 404 || st === 405 || st === 501) {
           showError('The ProTask server is not running',
             'Start it with "npm start" in the server folder, then open http://localhost:3000/login.html (not Live Server).', api.error);

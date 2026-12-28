@@ -56,3 +56,8 @@ Done: one card per call in the channel (scheduled, live, ended) with spot bookin
 Simulated: browser only; colleagues joining and their replies are samples; updates reach other tabs of the same browser only. In the demo, your leaving ends the call.
 Next: database migration and API for calls, then polling for live updates.
 Open problems: bridge tests 26 and 27 (due dates) fail around midnight, also without this change.
+
+## Calls and navigation fixes (2026-12-28)
+Done: leaving a live call or the waiting room for another page asks first; the menu stays on screen while pages load (js/smooth.js).
+Next: split large files (js/app.js, css/app.css) into smaller ones, reuse components, keep data handling in js/api.js.
+Open problems: the call still ends when you leave its page; keeping it running needs one-page navigation or a separate call window.
