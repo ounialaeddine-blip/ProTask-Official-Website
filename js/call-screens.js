@@ -55,6 +55,7 @@
     const PT = window.PT;
     const [caller, ...others] = PT.DATA.members.map(m => m.id).filter(id => id !== PT.me());
     const inside = others.slice(0, 3);
+    if (!caller) return; // nobody else in the workspace yet
     // Sample incoming call until the server can send one
     window.PTFLOW.begin({ id: null, channel: "design-review", title: "Website redesign review", mic: true, cam: true, waiting: false });
     const d = document.createElement("dialog");

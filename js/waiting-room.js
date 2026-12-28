@@ -64,7 +64,8 @@
   box.querySelector(".wr").lang = lang;
   // Sample call until there is a calls API
   const me = PT.me();
-  const [host, other] = PT.DATA.members.map(m => m.id).filter(id => id !== me);
+  const [first, other] = PT.DATA.members.map(m => m.id).filter(id => id !== me);
+  const host = first || me; // you can be alone in a new project
   const name = id => PT.esc(PT.M(id).name);
   const row = (id, time, isHost) => `<li>${PT.avatar(id, 42)}<div><b>${name(id)}</b> ${isHost ? '<span class="badge b-purple" data-i18n="host"></span>' : ""}<small><span data-i18n="${isHost ? "joined" : "since"}"></span> ${time}</small></div></li>`;
   $("wrIn").innerHTML = row(host, "10:28", true);

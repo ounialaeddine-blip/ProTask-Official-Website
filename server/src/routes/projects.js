@@ -54,6 +54,7 @@ router.post('/', requireAuth, async (req, res, next) => {
         WHERE wm.user_id = $1 LIMIT 1`,
       [req.user.id]
     );
+    const firstWorkspace = !workspaceId;
     if (!workspaceId) {
       const ws = await one('INSERT INTO workspaces (name) VALUES ($1) RETURNING id', [name]);
       await query('INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1, $2, $3)', [ws.id, req.user.id, 'owner']);
@@ -81,6 +82,15 @@ router.post('/', requireAuth, async (req, res, next) => {
       await query(
         'INSERT INTO board_columns (project_id, key, name, colour, position) VALUES ($1, $2, $3, $4, $5)',
         [project.id, key, label, colour, position]
+      );
+    }
+    // The first project gets one channel, so the chat is usable at once.
+    // Only the first: the pages identify a channel by its name.
+    if (firstWorkspace) {
+      await query(
+        `INSERT INTO channels (project_id, name, description, pinned, created_by)
+         VALUES ($1, 'general', 'Announcements and quick questions.', true, $2)`,
+        [project.id, req.user.id]
       );
     }
     await query(

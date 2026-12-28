@@ -45,6 +45,10 @@
     taskToServer: {}      // local task id -> task uuid
   };
 
+  // The only account that shows the prototype's sample content.
+  var DEMO_EMAIL = 'ala.eddine@gmail.com';
+  var K_OWNER = 'protask.owner';
+
   var lastPushed = {};   // key -> the value we last wrote, to spot changes
   var sent = {};         // local id -> server id, for things already sent
   var timer = null;
@@ -157,6 +161,8 @@
     return request('GET', '/bootstrap').then(function (w) {
       state.workspace = w;
       state.user = w.user;
+      var demo = w.user.email === DEMO_EMAIL;
+      forgetPreviousAccount(w.user.id, demo);
 
       // Short ids for the URLs, in the order the projects come back.
       w.projects.forEach(function (p, index) {
@@ -169,11 +175,11 @@
       // "ala" and "meriem", the database uses uuids.
       (w.members || []).forEach(function (m) {
         var short = null;
-        if (D && D.members) {
+        if (demo && D && D.members) {
           var found = D.members.filter(function (x) { return x.name === m.name; })[0];
           if (found) short = found.id;
         }
-        if (!short) short = slug(m.name);
+        if (!short) short = freeId(slug(m.name));
         state.memberToClient[m.id] = short;
         state.memberToServer[short] = m.id;
       });
@@ -229,6 +235,7 @@
         // which the page reads from the planner store.
         D.planner = [];
         D.files = (w.files || []).map(toClientFile);
+        if (!demo) emptyWorkspace(D, w);
       }
 
       // Chat
@@ -249,6 +256,99 @@
       if (state.onError) state.onError(err);
       return null;
     });
+  }
+
+  /* The browser stores are shared by every account that signs in on this
+     computer. When the account changes they are cleared, so one person
+     never sees what another left behind. The server keeps the real data. */
+  function forgetPreviousAccount(userId, demo) {
+    try {
+      var owner = localStorage.getItem(K_OWNER);
+      if (owner !== userId && (owner || !demo)) {
+        Object.keys(localStorage).forEach(function (k) {
+          if (k.indexOf('protask.') === 0) localStorage.removeItem(k);
+        });
+        sessionStorage.removeItem('protask.shell.v1');
+        sessionStorage.removeItem('protask.name');
+      }
+      localStorage.setItem(K_OWNER, userId);
+    } catch (e) {}
+  }
+
+  function freeId(id) {
+    var out = id, n = 2;
+    while (state.memberToServer[out]) out = id + '-' + n++;
+    return out;
+  }
+
+  /* A real account starts empty: every sample list of app-data.js is
+     replaced by what the server knows, or by nothing. */
+  function emptyWorkspace(D, w) {
+    var u = w.user;
+    var people = w.members && w.members.length ? w.members : [u];
+    if (!state.memberToClient[u.id]) {
+      state.memberToClient[u.id] = slug(u.name);
+      state.memberToServer[slug(u.name)] = u.id;
+    }
+    D.me = state.memberToClient[u.id];
+    D.members = people.map(function (m) {
+      return {
+        id: state.memberToClient[m.id],
+        name: m.name,
+        role: m.role_title || 'Member',
+        color: m.avatar_color || '#6647f0',
+        status: m.id === u.id ? 'online' : (m.status || 'offline'),
+        noPhoto: true
+      };
+    });
+
+    var space = u.organization || (u.display_name || u.name).split(' ')[0] + "'s workspace";
+    D.workspace = { name: space, initial: space.charAt(0).toUpperCase() };
+    D.account = { email: u.email, verified: Boolean(u.verified) };
+
+    D.tasks = [];
+    D.teams = [];
+    D.pendingInvites = 0;
+    D.events = [];
+    D.activity = [];
+    D.dmUnread = {};
+    D.chatActivity = [];
+    D.threads = {};
+    D.followups = [];
+    D.chatNotifs = [];
+    D.shared = [];
+    D.actLog = [];
+    D.milestones = [];
+    D.sprintHist = {};
+    D.sprintScope = {};
+    D.fileFolders = [];
+    D.storage = { usedGB: 0, totalGB: 5 };
+    D.insights = { completed: [0, 0, 0, 0, 0, 0, 0], planned: [0, 0, 0, 0, 0, 0, 0], prev: 0 };
+    var flat = { points: [0, 0], delta: '' };
+    D.trends = { due: flat, progress: flat, completed: flat, delayed: flat };
+
+    // The profile and the connected accounts must not start as the sample ones.
+    var saved = read('protask.settings.v1') || {};
+    saved.profile = {
+      full: u.name,
+      display: u.display_name || u.name.split(' ')[0],
+      role: u.role_title || '',
+      loc: u.location || '',
+      bio: u.bio || '',
+      photo: (saved.profile && saved.profile.photo) || ''
+    };
+    write('protask.settings.v1', saved);
+    if (!read('protask.conn.v1')) {
+      write('protask.conn.v1', {
+        drive: { on: false, folders: [] }, dropbox: { on: false, folders: [] },
+        tools: { excel: false, word: false, ppt: false, pdf: true }, sync: {}, cfg: {}
+      });
+    }
+  }
+
+  // Creating a project also creates the workspace on the first one.
+  function createProject(fields) {
+    return request('POST', '/projects', fields);
   }
 
   // A server planner item -> the shape the planner page expects.
@@ -637,6 +737,7 @@
 
     request: request,
     boot: boot,
+    createProject: createProject,
     sync: function () { return sync(false); },
 
     // helpers
