@@ -48,6 +48,13 @@
   var lastPushed = {};   // key -> the value we last wrote, to spot changes
   var sent = {};         // local id -> server id, for things already sent
   var timer = null;
+  var latest = {};       // key -> the last value THIS tab wrote
+  var onServer = {};     // task id -> the task as the server has it
+  var running = Promise.resolve();   // one sync at a time
+
+  /* Which local messages the server already has (local id -> server id).
+     It is saved, so a reload neither shows nor sends them again. */
+  var K_DELIVERED = 'protask.chat.delivered.v1';
 
   /* ------------------------------------------------------------------
      Low level request
@@ -58,6 +65,7 @@
     return fetch(base() + path, {
       method: method,
       credentials: 'same-origin',
+      keepalive: method !== 'GET',   // lets a save finish if the page changes
       headers: body ? { 'Content-Type': 'application/json' } : {},
       body: body ? JSON.stringify(body) : undefined
     }).then(function (res) {
@@ -111,7 +119,7 @@
       status: t.status,
       priority: t.priority,
       label: t.label,
-      due_date: t.due ? R.isoOf(t.due) : null
+      due_date: typeof t.due === 'number' ? R.isoOf(t.due) : null   // 0 means today
     };
     if (t.who) payload.assignee_id = state.memberToServer[t.who];
     return payload;
@@ -172,7 +180,7 @@
 
       // Tasks
       var tasks = (w.tasks || []).map(toClientTask);
-      tasks.forEach(function (t) { state.taskToServer[t.id] = t.id; sent[t.id] = t.id; });
+      tasks.forEach(function (t) { state.taskToServer[t.id] = t.id; sent[t.id] = t.id; onServer[t.id] = copy(t); });
       write('protask.tasks.v2', tasks);
 
       // Projects
@@ -232,6 +240,7 @@
       state.booted = true;
       state.online = true;
       watchStorage();
+      queue(function () { return syncChat(false); });   // messages written while the server was away
       return w;
     }).catch(function (err) {
       // No API: the prototype stays exactly as it was.
@@ -303,6 +312,8 @@
       list.push(msg);
     });
 
+    dropDelivered(chat, seed, w);
+
     // The messages the browser still has that the server does not know
     // about yet are kept, so nothing is lost when the network is down.
     if (D) {
@@ -311,6 +322,36 @@
     }
 
     write('protask.chat.v1', chat);
+  }
+
+  /* Removes the browser copy of every message the server already has, and
+     moves its reactions, replies and task link to the server id. */
+  function dropDelivered(chat, seed, w) {
+    var delivered = read(K_DELIVERED) || {};
+    Object.keys(chat.added).forEach(function (cid) {
+      var used = {};
+      chat.added[cid] = (chat.added[cid] || []).filter(function (m) {
+        var serverId = delivered[m.id];
+        if (!serverId) {
+          // Copies left by the old code: same author and text, same minutes.
+          var twin = (seed[cid] || []).filter(function (s) {
+            return !used[s.id] && s.who === m.who && s.text === String(m.text).trim() &&
+              Math.abs(Date.now() - s.ago * 60000 - m.ts) < 120000;
+          })[0];
+          if (!twin) return true;   // not on the server yet: keep it
+          serverId = delivered[m.id] = twin.id;
+          used[twin.id] = true;
+        }
+        sent[m.id] = serverId;
+        ['react', 'threads', 'taskOf'].forEach(function (k) {
+          if (chat[k][m.id] !== undefined) { chat[k][serverId] = chat[k][m.id]; delete chat[k][m.id]; }
+        });
+        return false;
+      });
+    });
+    // Keep the ids of already removed messages: an open tab may save them again.
+    Object.keys(delivered).forEach(function (id) { sent[id] = delivered[id]; });
+    write(K_DELIVERED, delivered);
   }
 
   // A server file -> the shape the Files page expects.
@@ -384,58 +425,70 @@
      ------------------------------------------------------------------ */
   function scheduleSync() {
     if (timer) clearTimeout(timer);
-    timer = setTimeout(sync, 400);
+    timer = setTimeout(function () { sync(true); }, 150);
   }
 
-  // Compare the task list with what the server gave us and send the
-  // difference: new tasks are created, changed ones are updated, and
-  // missing ones are deleted.
-  function syncTasks() {
-    var current = read('protask.tasks.v2') || [];
-    var previous = JSON.parse(lastPushed['protask.tasks.v2'] || '[]');
-    var before = {};
-    previous.forEach(function (t) { before[t.id] = t; });
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+
+  /* What this tab wants to save. Another open tab may have written to
+     localStorage since, and its list must not count as our deletions. */
+  function mine(key, own) {
+    if (!own) return read(key);        // sync() called directly
+    if (latest[key] === undefined) return null;
+    try { return JSON.parse(latest[key]); } catch (e) { return null; }
+  }
+
+  function skipped(err) { console.warn('ProTask: a change was not saved.', err.message); }
+
+  // Compare the task list with what the server has and send the
+  // difference: new tasks are created, changed fields are updated, and
+  // missing ones are deleted. Each success is remembered on its own, so
+  // one refused change does not block or repeat the others.
+  function syncTasks(own) {
+    var current = mine('protask.tasks.v2', own);
+    if (!Array.isArray(current)) return Promise.resolve();
 
     var currentIds = {};
     var chain = Promise.resolve();
+    function then(job) { chain = chain.then(job).catch(skipped); }
 
     current.forEach(function (t) {
       currentIds[t.id] = true;
-      var old = before[t.id];
+      var old = onServer[t.id];
       if (!old) {
-        chain = chain.then(function () {
+        then(function () {
           return request('POST', '/projects/' + state.toServer[t.p] + '/tasks', toServerTask(t))
             .then(function (res) {
               state.taskToServer[t.id] = res.task.id;
               sent[t.id] = res.task.id;
+              onServer[t.id] = copy(t);
             });
         });
-      } else if (JSON.stringify(old) !== JSON.stringify(t)) {
-        chain = chain.then(function () {
-          var serverId = sent[t.id] || t.id;
-          return request('PATCH', '/tasks/' + serverId, toServerTask(t));
-        });
+        return;
       }
+      var before = toServerTask(old), after = toServerTask(t), changes = {};
+      Object.keys(after).forEach(function (k) { if (after[k] !== before[k]) changes[k] = after[k]; });
+      if (!Object.keys(changes).length) return;
+      then(function () {
+        return request('PATCH', '/tasks/' + (sent[t.id] || t.id), changes)
+          .then(function () { onServer[t.id] = copy(t); });
+      });
     });
 
-    previous.forEach(function (t) {
-      if (!currentIds[t.id]) {
-        chain = chain.then(function () {
-          return request('DELETE', '/tasks/' + (sent[t.id] || t.id));
-        });
-      }
+    Object.keys(onServer).forEach(function (id) {
+      if (currentIds[id]) return;
+      then(function () {
+        return request('DELETE', '/tasks/' + (sent[id] || id))
+          .then(function () { delete onServer[id]; });
+      });
     });
 
-    return chain.then(function () {
-      lastPushed['protask.tasks.v2'] = JSON.stringify(current);
-    }).catch(function () {
-      // Keep the old snapshot so the next attempt tries again.
-    });
+    return chain;
   }
 
   // New messages in the browser go to the server.
-  function syncChat() {
-    var chat = read('protask.chat.v1');
+  function syncChat(own) {
+    var chat = mine('protask.chat.v1', own);
     if (!chat || !chat.added) return Promise.resolve();
 
     var pending = [];
@@ -457,13 +510,14 @@
         if (p.msg.task && sent[p.msg.task]) payload.task_id = sent[p.msg.task];
         return request('POST', '/channels/' + serverId + '/messages', payload).then(function (res) {
           sent[p.msg.id] = res.message.id;
+          var delivered = read(K_DELIVERED) || {};
+          delivered[p.msg.id] = res.message.id;
+          write(K_DELIVERED, delivered);
         });
-      });
+      }).catch(skipped);   // it stays in the browser for the next attempt
     });
 
-    return chain.catch(function () {
-      // The message stays in the browser and goes on the next attempt.
-    });
+    return chain;
   }
 
   // New items in the planner go to the server, with a real date.
@@ -528,14 +582,21 @@
     return chain;
   }
 
-  function sync() {
+  // Runs jobs one after the other: two at once would create things twice.
+  function queue(job) {
+    running = running.then(function () {
+      return state.booted && state.online ? job() : null;
+    }).catch(skipped);
+    return running;
+  }
+
+  function sync(own) {
     if (!state.booted || !state.online) return Promise.resolve();
-    var jobs = [];
-    if (SYNCED['protask.tasks.v2']) jobs.push(syncTasks());
-    if (SYNCED['protask.chat.v1']) jobs.push(syncChat());
-    if (SYNCED['protask.planner.v1']) jobs.push(syncPlanner());
-    jobs.push(syncSettings());
-    return Promise.all(jobs);
+    // Tasks first: a message or a planner item may point at a new task.
+    var lists = queue(function () {
+      return syncTasks(own).then(function () { return syncChat(own); }).then(syncPlanner);
+    });
+    return Promise.all([lists, syncSettings()]);
   }
 
   /* ------------------------------------------------------------------
@@ -552,10 +613,11 @@
     var original = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
       original.call(this, key, value);
-      if (!SYNCED[key]) return;
+      if (this !== global.localStorage || !SYNCED[key]) return;
       if (!state.booted || !state.online) return;
       if (lastPushed[key] === value) return;   // our own write
       lastPushed[key] = value;
+      latest[key] = value;
       scheduleSync();
     };
   }
@@ -575,7 +637,7 @@
 
     request: request,
     boot: boot,
-    sync: sync,
+    sync: function () { return sync(false); },
 
     // helpers
     projectServerId: function (clientId) { return state.toServer[clientId]; },

@@ -372,6 +372,7 @@ table.tbl{width:100%;border-collapse:collapse}
 .hash-tile{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--purple-soft);color:var(--purple);font:600 18px var(--font-text);flex:none}
 .hash-tile.lg{width:52px;height:52px;border-radius:14px;font-size:26px}
 .chat-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.9fr)}
+@media (max-width:900px){.app .ch-tools .ch-sched{display:inline-flex}}
 [hidden]{display:none!important}
 .pinlist{display:grid;grid-template-columns:minmax(0,1fr)}
 .pinrow{display:flex;gap:12px;padding:12px 8px;border-top:1px solid var(--line);border-radius:10px;position:relative}

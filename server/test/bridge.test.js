@@ -238,3 +238,87 @@ test('bridge: without a server the pages keep working', async () => {
   assert.equal(api.online, false, 'the bridge knows it is offline');
   assert.equal(api.booted, false);
 });
+
+/* ------------------------------------------------------------------
+   Saving through localStorage, the way the pages really do it
+   ------------------------------------------------------------------ */
+const pageSave = (browser, key, value) =>
+  browser.window.Storage.prototype.setItem.call(browser.localStorage, key, JSON.stringify(value));
+const stored = (browser, key) => JSON.parse(browser.localStorage.getItem(key));
+const settle = () => new Promise((r) => setTimeout(r, 900));
+
+/* A reload: the same localStorage, a fresh copy of the bridge. */
+function reload(old) {
+  const browser = makeBrowser();
+  old.browser.store.forEach((v, k) => browser.store.set(k, v));
+  browser.window.fetch = old.browser.window.fetch;
+  browser.window.PROTASK_API_BASE = old.browser.window.PROTASK_API_BASE;
+  return { browser, api: loadBridge(browser) };
+}
+
+test('bridge: a task saved by a page is created, updated and deleted', async (t) => {
+  const server = await startTestServer(t);
+  let page = await signedInBrowser(server);
+  await page.api.boot();
+
+  const list = stored(page.browser, 'protask.tasks.v2');
+  list.push({ id: 'n1', p: 'p1', title: 'Saved by a page', status: 'todo', priority: 'Medium',
+    label: 'Design', who: null, due: 0, upd: 0, comments: 0, files: 0 });
+  pageSave(page.browser, 'protask.tasks.v2', list);
+  await settle();
+
+  page = reload(page);
+  await page.api.boot();
+  let mine = stored(page.browser, 'protask.tasks.v2').filter((x) => x.title === 'Saved by a page');
+  assert.equal(mine.length, 1, 'created once');
+  assert.equal(mine[0].due, 0, 'a task due today keeps its date');
+
+  const changed = stored(page.browser, 'protask.tasks.v2');
+  changed.find((x) => x.id === mine[0].id).status = 'done';
+  pageSave(page.browser, 'protask.tasks.v2', changed);
+  await settle();
+
+  page = reload(page);
+  await page.api.boot();
+  mine = stored(page.browser, 'protask.tasks.v2').filter((x) => x.title === 'Saved by a page');
+  assert.equal(mine[0].status, 'done', 'the change was saved');
+
+  const before = stored(page.browser, 'protask.tasks.v2');
+  pageSave(page.browser, 'protask.tasks.v2', before.filter((x) => x.id !== mine[0].id));
+  await settle();
+
+  page = reload(page);
+  await page.api.boot();
+  const after = stored(page.browser, 'protask.tasks.v2');
+  assert.equal(after.length, before.length - 1, 'only that task was deleted');
+  assert.ok(!after.some((x) => x.title === 'Saved by a page'));
+});
+
+test('bridge: a chat message is kept once, also after reloads', async (t) => {
+  const server = await startTestServer(t);
+  let page = await signedInBrowser(server);
+  await page.api.boot();
+
+  const write = (id, text) => {
+    const chat = stored(page.browser, 'protask.chat.v1');
+    (chat.added['design-review'] ||= []).push({ id, who: 'ala', ts: Date.now(), text });
+    chat.react[id] = { '👍': true };
+    pageSave(page.browser, 'protask.chat.v1', chat);
+  };
+  const onServer = async (text) =>
+    (await page.api.chat.messages('design-review')).messages.filter((m) => m.body === text).length;
+
+  write('u1', 'First message');
+  await settle();
+
+  page = reload(page);
+  await page.api.boot();
+  const chat = stored(page.browser, 'protask.chat.v1');
+  assert.deepEqual(chat.added['design-review'], [], 'no local copy is left');
+  assert.ok(!('u1' in chat.react) && Object.keys(chat.react).length === 1, 'the reaction moved to the server id');
+
+  write('u2', 'Second message');
+  await settle();
+  assert.equal(await onServer('First message'), 1, 'not sent a second time');
+  assert.equal(await onServer('Second message'), 1);
+});

@@ -1,0 +1,55 @@
+.app .page.page--lc { padding: 0; overflow: hidden; background: #0f1420; border-color: #0f1420; }
+.lc { block-size: 100%; display: flex; flex-direction: column; gap: 12px; padding: 16px; color: #fff; }
+.lc [hidden] { display: none !important; }
+.app .lc button { color: #fff; background: #222a3b; border: 1px solid #323b50; border-radius: 12px; padding: 8px 12px; }
+.app .lc :focus-visible { outline-color: #b4a5ff; }
+.lc > header { display: flex; align-items: center; gap: 12px; }
+.lc h1, .lc h2 { font: 700 17px var(--font-title); margin: 0; }
+.lc time { color: #aab4c8; font-variant-numeric: tabular-nums; }
+.app .lc .lc-copy { margin-inline-start: auto; }
+.lc-main { flex: 1; min-block-size: 0; display: flex; gap: 12px; }
+.lc-grid { flex: 1; min-inline-size: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); grid-auto-rows: minmax(150px, 1fr); gap: 10px; overflow: auto; }
+.lc-tile { position: relative; margin: 0; display: grid; place-items: center; overflow: hidden; background: #191f2d; border: 2px solid #262e41; border-radius: 16px; }
+.lc-tile.is-speaking { border-color: var(--purple); box-shadow: 0 0 0 2px var(--purple) inset; }
+.lc-tile video { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; transform: scaleX(-1); }
+.lc-screen { grid-column: 1 / -1; grid-row: span 2; }
+.lc-screen video { object-fit: contain; transform: none; }
+.lc figcaption { position: absolute; inset-block-end: 8px; inset-inline-start: 8px; padding: 2px 10px; border-radius: 8px; background: rgb(0 0 0 / .55); }
+.lc-pop { position: absolute; inset-block-start: 10px; inset-inline-end: 12px; font-size: 36px; }
+.lc-side { inline-size: 300px; display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #fff; color: var(--ink); border-radius: 16px; min-block-size: 0; }
+.lc-side header { display: flex; justify-content: space-between; align-items: center; }
+.app .lc .lc-side button { background: var(--mist); color: var(--ink); border-color: var(--line); }
+.lc-side ul { flex: 1; overflow: auto; list-style: none; margin: 0; padding: 0; overflow-wrap: anywhere; }
+.lc-side li { display: flex; align-items: center; gap: 10px; padding-block: 6px; }
+.lc-side li p { margin: 0; }
+.lc-side small { color: var(--grey); }
+.lc-side form { display: grid; gap: 8px; margin-block-start: auto; }
+.lc-side input:not([type]) { font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 10px; min-inline-size: 0; }
+.lc nav, .lc-emojis { align-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 8px; background: #191f2d; border-radius: 20px; }
+.app .lc .lc-b { display: grid; justify-items: center; gap: 2px; min-inline-size: 62px; font-size: 11.5px; }
+.app .lc .lc-b[aria-pressed="true"] { background: var(--purple); border-color: var(--purple); }
+.app .lc .lc-leave { background: var(--red); border-color: var(--red); font-weight: 600; padding-inline: 20px; }
+.app .lc-emojis button { font-size: 22px; }
+.lc dialog { border: 0; border-radius: 16px; padding: 22px 26px; background: #191f2d; color: #fff; }
+.lc dialog::backdrop { background: rgb(0 0 0 / .6); }
+.lc dialog form { display: flex; gap: 10px; }
+@media (max-width: 800px) {
+  .lc { padding: 10px; position: relative; }
+  .lc-side { position: absolute; inset: 56px 10px 10px; inline-size: auto; z-index: 2; }
+  .lc-grid { grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(130px, 1fr); }
+  .lc .avatar { max-inline-size: 64px; max-block-size: 64px; }
+  .app .lc .lc-b { min-inline-size: 58px; }
+}
+@media (min-width: 801px) { .lc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.app .lc [data-act="zoom"] { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; }
+.lc.is-full { position: fixed; inset: 0; z-index: 60; background: #0f1420; }
+.lc-screen .lc-pop { inset-block: auto 16px; font-size: 48px; animation: lc-up 2s ease-out; }
+@keyframes lc-up { to { translate: 0 -140px; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lc-screen .lc-pop { animation: none; } }
+.lc-screen:fullscreen { border: 0; border-radius: 0; background: #000; }
+@media (min-width: 801px) {
+  .lc-grid.is-presenting { grid-template-columns: minmax(0, 1fr) 190px; grid-template-rows: repeat(6, minmax(84px, 1fr)); grid-auto-rows: minmax(84px, 1fr); }
+  .is-presenting .lc-screen { grid-column: 1; grid-row: 1 / span 6; }
+  .is-presenting .lc-tile:not(.lc-screen) { grid-column: 2; }
+  .is-presenting .lc-tile:not(.lc-screen) .avatar { max-inline-size: 48px; max-block-size: 48px; }
+}
