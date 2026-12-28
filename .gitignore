@@ -13,3 +13,6 @@ Thumbs.db
 # Old database copies and their lock files must never be committed.
 server/.pgdata.old/
 server/.pgdata*/
+
+# Test illustrations for empty pages. Not ours to publish.
+images/empty/

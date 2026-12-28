@@ -67,3 +67,8 @@ Done: only the demo account (ala.eddine@gmail.com) shows sample content. Other a
 Next: step 2 empty-state blocks with illustrations; step 3 "Get started" checklist; step 4 real teams.
 Open problems: teams and invitations are not connected to the server yet; call pages are still simulated; "Add channel" saves in the browser only; a second project has no channel of its own; recent files on Home show "undefined" for source and date (seen on the demo account).
 Tests: 90 of 91 pass (known offline test fails).
+
+## Empty workspace, step 2 (2026-12-28)
+Done: shared empty state (js/empty-state.js, css/empty-state.css) on Home, boards/My tasks, chat, files, reports and pages with no project. Pictures are read from images/empty/ (ignored by Git, test use only). Fixed "undefined" on Recent files and "null" under a project without description.
+Next: step 3 "Get started" checklist; step 4 real teams, invitations and channels.
+Open: design our own illustrations; planner keeps its timeline view for empty accounts.

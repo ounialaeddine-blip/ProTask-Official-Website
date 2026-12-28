@@ -1,0 +1,4 @@
+.es { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; max-width: 440px; margin-inline: auto; padding: 48px 20px; }
+.es-img { inline-size: 160px; block-size: 160px; object-fit: contain; }
+.es-title { margin: 0; font: 700 20px/1.3 var(--font-title); }
+.es-text { margin: 0 0 6px; color: #5f6478; }
