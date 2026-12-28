@@ -140,9 +140,10 @@ function ptMain() {
       '<button class="rail-me" type="button" data-act="profile" data-pop aria-haspopup="menu" aria-label="Your account">' + avatar(DATA.me, 38) + '<i class="st online"></i></button>';
   }
   /* Pages that cannot be drawn before the first project exists. */
-  function needsProject() { return !DATA.projects.length && /^(project|chat|channel|upload|reports.*|schedule-call|join-call|waiting|live-call|call-summary|join-failed)$/.test(ctx.page); }
+  function needsProject() { return !DATA.projects.length && /^(project|chat|channel|files|upload|reports.*|schedule-call|join-call|waiting|live-call|call-summary|join-failed)$/.test(ctx.page); }
+  function emptyButton(act, label) { return '<button class="btn btn--dark" type="button" data-act="' + act + '">' + icon('plus', 18) + label + '</button>'; }
   function renderNoProject() {
-    pageEl.innerHTML = '<section class="card" style="max-width:520px;margin:10vh auto;text-align:center;padding:32px"><h1>Start with a project</h1><p>Your tasks, chats, calls, files and reports live inside a project.</p><button class="btn btn--dark" type="button" data-act="newproject">' + icon('plus', 18) + 'New project</button></section>';
+    pageEl.innerHTML = PTEmpty('project', 'Start with a project', 'Your tasks, chats, calls, files and reports live inside a project.', emptyButton('newproject', 'New project'));
   }
   function panelHTML() {
     if (needsProject()) return '<div class="pn-head"><h2>ProTask</h2></div><div class="pn-scroll"><div class="pn-m"><a class="pn-i" href="dashboard.html">' + icon('home', 18) + '<span class="pn-l">Home</span></a></div></div>';
@@ -482,6 +483,7 @@ function ptMain() {
   }
 
   function renderHome() {
+    if (!DATA.projects.length) { pageEl.innerHTML = '<div class="hello"><div><h1>' + esc(greeting()) + '</h1><p>Welcome to ProTask.</p></div></div>'; pageEl.insertAdjacentHTML('beforeend', PTEmpty('project', 'Start with a project', 'Create your first project, then add tasks to it.', emptyButton('newproject', 'New project'))); return; }
     var s = stats(tasks), h = health(tasks);
     var rows = DATA.projects.map(function (p) {
       var ts = tasksOf(p.id), st = stats(ts), hh = health(ts), rd = reading(hh.score);
@@ -529,7 +531,7 @@ function ptMain() {
   }
   function projectHead(p, active) {
     return '<nav class="crumbs" aria-label="Breadcrumb"><a href="dashboard.html">Projects</a> / <span>' + esc(p.name) + '</span></nav>' +
-      '<div class="ph"><div><div class="page-title"><h1>' + esc(p.name) + '</h1><span class="badge b-purple">Team space</span></div><p class="sub">' + esc(p.desc) + '</p></div>' +
+      '<div class="ph"><div><div class="page-title"><h1>' + esc(p.name) + '</h1><span class="badge b-purple">Team space</span></div><p class="sub">' + esc(p.desc || '') + '</p></div>' +
       '<div class="right">' + stack(p.members, 5, 32) + '<button class="btn btn--line" type="button" data-act="toast" data-msg="Sharing links come with the backend.">' + icon('share', 18) + 'Share</button></div></div>' +
       projectTabs(p, active);
   }
@@ -599,7 +601,11 @@ function ptMain() {
     var members = DATA.members.map(function (m) { return '<option value="' + m.id + '"' + (bf.who === m.id ? ' selected' : '') + '>' + esc(M(m.id).name) + '</option>'; }).join('');
     var labels = ['Design', 'Frontend', 'Backend', 'Development', 'Documentation', 'Content'].map(function (l) { return '<option' + (bf.label === l ? ' selected' : '') + '>' + l + '</option>'; }).join('');
     var head = p ? projectHead(p, 'Board') : '<nav class="crumbs"><a href="dashboard.html">Home</a> / <span>' + (ctx.mine ? 'My tasks' : 'All tasks') + '</span></nav><div class="page-title"><h1>' + (ctx.mine ? 'My tasks' : 'All tasks') + '</h1></div><p class="sub">Tasks from every project in one board.</p>';
-    var body;
+    var body, scope = p ? tasksOf(p.id) : ctx.mine ? tasks.filter(function (t) { return t.who === DATA.me; }) : tasks;
+    if (!scope.length) {
+      pageEl.innerHTML = head + PTEmpty('tasks', ctx.mine ? 'No tasks for you yet' : 'No tasks yet', 'Add a task, give it a date, and follow it from To do to Done.', emptyButton('newtask', 'New task'));
+      return;
+    }
     if (bf.view === 'list') {
       body = '<div class="listview">' + g.map(function (c) {
         var list = ts.filter(function (t) { return gKey(t) === c.key; });
@@ -752,7 +758,7 @@ function ptMain() {
     var next = 'This chat page comes next.';
     var h = '<div class="pn-head"><div style="min-width:0"><h2>' + esc((DATA.projects[0] || {}).name || 'Chat') + '</h2><div class="pn-sub">Chat space</div></div><button class="mini" type="button" data-act="newchannel" aria-label="New channel" title="New channel">' + icon('plus', 18) + '</button></div><div class="pn-scroll">' +
       '<div class="pn-m">' + row('home', 'Home', { href: 'dashboard.html' }) + row('tasks', 'My tasks', { href: 'board.html?p=all&mine=1' }) + '</div>' +
-      row('comments', 'Replies (12)', { act: 'toast', msg: next }) + row('notifications', 'Activity', { href: 'chat.html' }) + row('due-date', 'Follow-ups' + (fuOpen() ? ' (' + fuOpen() + ')' : ''), { act: 'followups' }) + row('activity-log', 'Posts', { act: 'toast', msg: next }) +
+      row('comments', (DATA.sampleCounts === false ? 'Replies' : 'Replies (12)'), { act: 'toast', msg: next }) + row('notifications', 'Activity', { href: 'chat.html' }) + row('due-date', 'Follow-ups' + (fuOpen() ? ' (' + fuOpen() + ')' : ''), { act: 'followups' }) + row('activity-log', 'Posts', { act: 'toast', msg: next }) +
       '<div class="pn-h"><span>Pinned</span></div>';
     DATA.channels.filter(function (c) { return c.pinned; }).forEach(function (c) { var u = chanUnread(c); h += row('', esc(c.name), { href: 'channel.html?c=' + c.id, on: ctx.c === c.id, lead: hash(), badge: u || '' }); });
     h += '<div class="pn-h"><span>Channels</span></div>';
@@ -845,7 +851,7 @@ function ptMain() {
       if (d !== day) { out += '<div class="day"><span>' + d + '</span></div>'; day = d; prev = null; }
       out += msgHTML(m, prev); prev = m;
     });
-    box.innerHTML = out || (q ? '<p class="empty">No message matches “' + esc(chat.q) + '”.</p>' : '<div class="chat-empty"><b>This is the start of ' + (c.type === 'dm' ? esc(c.name) : '#' + esc(c.name)) + '</b><p>Say hello, share a file or turn an idea into a task.</p></div>');
+    box.innerHTML = out || (q ? '<p class="empty">No message matches “' + esc(chat.q) + '”.</p>' : '<div class="chat-empty"><img class="es-img" src="images/empty/chat.webp" alt="" onerror="this.remove()"><b>This is the start of ' + (c.type === 'dm' ? esc(c.name) : '#' + esc(c.name)) + '</b><p>Say hello, share a file or turn an idea into a task.</p></div>');
     if (scroll !== false) box.scrollTop = box.scrollHeight;
   }
   function statusLabel(s) { return { online: 'Online', away: 'Away', offline: 'Offline' }[s] || s; }
@@ -895,7 +901,7 @@ function ptMain() {
     if (!cs.read[c.id]) { cs.read[c.id] = 1; saveChat(); renderSidebar(); }
     var p = c.p ? P(c.p) : null, dm = c.type === 'dm';
     if (chat.details === null) chat.details = dm && innerWidth > 1300;
-    var sub = dm ? (M(c.other).role + ' · ' + statusLabel(M(c.other).status)) : 'Shared channel · ' + c.members.length + ' members';
+    var sub = dm ? (M(c.other).role + ' · ' + statusLabel(M(c.other).status)) : 'Shared channel · ' + c.members.length + (c.members.length === 1 ? ' member' : ' members');
     var nm = dm ? c.name : '#' + c.name;
     pageEl.className = 'page page--chat';
     pageEl.innerHTML = '<div class="ch-wrap"><div class="ch-main"><header class="ch-head"><div class="ch-id">' + (dm ? avatar(c.other, 48) : '<span class="hash-tile lg">#</span>') + '<div><h1>' + esc(c.name) + '</h1><p>' + esc(sub) + ' ' + (dm ? '' : stack(c.members, 4, 24)) + '</p></div></div>' +
@@ -1305,7 +1311,7 @@ function ptMain() {
       '<div class="pl-row">' + (it.who && it.who.length ? stack(it.who, 4, 26) : '') + '<span class="pl-meta"><time>' + time + '</time>' + (it.video ? ' · Video call' : '') + (it.rep ? ' · Repeats' : '') + '</span></div></article>';
   }
   function agendaHTML2(list) {
-    if (!list.length) return '<div class="pl-empty"><b>Nothing planned for this day</b><p>Add a task, an event or a focus block to protect your time.</p><button class="btn btn--dark" type="button" data-act="newevent" data-kind="task">' + icon('plus', 16) + 'Add task</button></div>';
+    if (!list.length) return '<div class="pl-empty"><img class="es-img" src="images/empty/planner.webp" alt="" onerror="this.remove()"><b>Nothing planned for this day</b><p>Add a task, an event or a focus block to protect your time.</p><button class="btn btn--dark" type="button" data-act="newevent" data-kind="task">' + icon('plus', 16) + 'Add task</button></div>';
     return '<div class="pl-ag">' + list.map(function (it) { return '<div class="pl-r"><time class="pl-t">' + hhmm(it.s) + '</time><span class="pl-dot" style="background:' + KCOL[it.kind] + '"></span>' + plCard(it) + '</div>'; }).join('') + '</div>';
   }
   function timelineHTML(list) {
@@ -2060,7 +2066,8 @@ function ptMain() {
     var list = fList(), name = fl.p !== 'all' ? (P(fl.p) || {}).name : (fl.nav.indexOf('folder:') === 0 ? ((DATA.fileFolders.filter(function (x) { return 'folder:' + x.id === fl.nav; })[0] || {}).name) : FNAV[fl.nav]);
     var cap = '<div class="fl-cap"><b>' + esc(name) + '</b><span>' + list.length + ' file' + (list.length === 1 ? '' : 's') + '</span>' + ((fl.type !== 'all' || fl.src !== 'any' || fl.q || fl.p !== 'all' || fl.nav !== 'all') ? '<button type="button" class="pl-link" data-fl="clear">Clear filters</button>' : '') + (fl.nav === 'trash' && list.length ? '<button type="button" class="pl-link fl-empty-t" data-fl="emptytrash">Empty trash</button>' : '') + '</div>';
     var body;
-    if (!list.length) body = '<div class="fl-none">' + icon(fl.nav === 'trash' ? 'delete' : 'search', 28) + '<b>' + (fl.nav === 'trash' ? 'Trash is empty' : 'No file matches') + '</b><p>' + (fl.nav === 'trash' ? 'Files you remove stay here until you empty the trash.' : 'Try another word, or clear the filters.') + '</p>' + (fl.nav === 'trash' ? '' : '<button class="btn btn--line" type="button" data-fl="clear">Clear filters</button>') + '</div>';
+    if (!list.length && fl.nav === 'all' && fl.p === 'all' && fl.type === 'all' && fl.src === 'any' && !fl.q) body = PTEmpty('files', 'No files yet', 'Upload a document or an image to keep it with your project.', '<button class="btn btn--dark" type="button" data-fl="upload">' + icon('plus', 18) + 'Upload</button>');
+    else if (!list.length) body = '<div class="fl-none">' + icon(fl.nav === 'trash' ? 'delete' : 'search', 28) + '<b>' + (fl.nav === 'trash' ? 'Trash is empty' : 'No file matches') + '</b><p>' + (fl.nav === 'trash' ? 'Files you remove stay here until you empty the trash.' : 'Try another word, or clear the filters.') + '</p>' + (fl.nav === 'trash' ? '' : '<button class="btn btn--line" type="button" data-fl="clear">Clear filters</button>') + '</div>';
     else if (fs.view === 'list') body = '<div class="fl-list" role="table"><div class="fl-r fl-rh" role="row"><span>Name</span><span>Task</span><span>Source</span><span>Size</span><span>Modified</span><span>Access</span><span></span></div>' + list.map(fRow).join('') + '</div>';
     else body = '<div class="fl-grid">' + list.map(fCard).join('') + (fl.nav === 'trash' ? '' : fRecentCard() + fAiCard()) + '</div>';
     box.innerHTML = cap + body;
@@ -2634,7 +2641,9 @@ function ptMain() {
   }
   function renderReports() {
     pageEl.className = 'page page--files page--rp';
-    var p = rpProj(), m = rpMetrics(), mem = rpMembers().sort(function (a, b) { return b.hours - a.hours; }), s = rpSeries();
+    var p = rpProj();
+    if (!tasksOf(p.id).length) { pageEl.innerHTML = '<div class="fl-top"><div><span class="pl-eye fl-eye">Reports</span><h1>Project insights</h1></div></div>' + PTEmpty('tasks', 'Nothing to report yet', 'Reports appear once ' + esc(p.name) + ' has tasks.', emptyButton('newtask', 'New task')); return; }
+    var m = rpMetrics(), mem = rpMembers().sort(function (a, b) { return b.hours - a.hours; }), s = rpSeries();
     var under = mem.filter(function (x) { return x.hours / RCAP < 0.8; }).length;
     var kpi = [['Completion rate', m.comp + '%'], ['On-time delivery', m.ontime + '%'], ['Overdue', m.over]];
     var work = mem.slice(0, 5).map(function (x) { var pc = Math.min(100, Math.round(x.hours / RCAP * 100)), ov = x.hours / RCAP > 0.85; return '<li><span class="rp-av">' + avatar(x.id, 38) + '</span><div><b>' + esc(M(x.id).name) + '</b><span class="rp-wb' + (ov ? ' is-over' : '') + '" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pc + '" aria-label="' + esc(M(x.id).name) + ' workload"><i style="width:' + pc + '%"></i></span>' + (ov ? '<span class="rp-ov"><i></i>Overloaded</span>' : '') + '</div><small>' + x.hours + 'h / ' + RCAP + 'h</small></li>'; }).join('');

@@ -307,6 +307,7 @@
     D.account = { email: u.email, verified: Boolean(u.verified) };
 
     D.tasks = [];
+    D.sampleCounts = false;
     D.teams = [];
     D.pendingInvites = 0;
     D.events = [];
@@ -462,6 +463,8 @@
       kind: f.kind || 'docs',
       size: f.size_bytes ? Math.round(f.size_bytes / 1024) + ' KB' : '—',
       src: f.source === 'protask' ? 'ProTask' : f.source === 'drive' ? 'Google Drive' : 'Dropbox',
+      source: f.source === 'drive' ? 'Google Drive' : f.source === 'dropbox' ? 'Dropbox' : 'ProTask',
+      when: f.created_at ? R.ago(f.created_at) : '',
       p: state.toClient[f.project_id] || 'p1',
       ts: f.created_at ? new Date(f.created_at).getTime() : Date.now(),
       ago: 0,
