@@ -31,7 +31,7 @@ function ptMain() {
   function avatar(id, size) {
     var m = M(id); size = size || 28;
     if (id === DATA.me) { m = { id: m.id, name: sv.profile.full || m.name, color: m.color }; if (sv.profile.photo) return '<span class="avatar" title="' + esc(m.name) + '" style="width:' + size + 'px;height:' + size + 'px;background:' + m.color + '"><img src="' + sv.profile.photo + '" alt=""></span>'; }
-    return '<span class="avatar" title="' + esc(m.name) + '" style="width:' + size + 'px;height:' + size + 'px;background:' + m.color + ';font-size:' + Math.round(size * 0.38) + 'px">' + esc(id === DATA.me ? initialsFL(m.name) : initials(m.name)) + '<img src="images/members/' + m.id + '.jpg" alt="" loading="lazy" onerror="var e=[\'png\',\'webp\',\'jpeg\'],i=+this.dataset.i||0;if(i<e.length){this.dataset.i=i+1;this.src=this.src.slice(0,this.src.lastIndexOf(\'.\'))+\'.\'+e[i]}else this.remove()"></span>';
+    return '<span class="avatar" title="' + esc(m.name) + '" style="width:' + size + 'px;height:' + size + 'px;background:' + m.color + ';font-size:' + Math.round(size * 0.38) + 'px">' + esc(id === DATA.me ? initialsFL(m.name) : initials(m.name)) + (m.noPhoto ? '' : '<img src="images/members/' + m.id + '.jpg" alt="" loading="lazy" onerror="var e=[\'png\',\'webp\',\'jpeg\'],i=+this.dataset.i||0;if(i<e.length){this.dataset.i=i+1;this.src=this.src.slice(0,this.src.lastIndexOf(\'.\'))+\'.\'+e[i]}else this.remove()">') + '</span>';
   }
   function stack(ids, max, size) {
     max = max || 4;
@@ -139,7 +139,13 @@ function ptMain() {
       it('settings', 'Settings', { href: 'settings.html', on: ctx.page === 'settings' }) +
       '<button class="rail-me" type="button" data-act="profile" data-pop aria-haspopup="menu" aria-label="Your account">' + avatar(DATA.me, 38) + '<i class="st online"></i></button>';
   }
+  /* Pages that cannot be drawn before the first project exists. */
+  function needsProject() { return !DATA.projects.length && /^(project|chat|channel|upload|reports.*|schedule-call|join-call|waiting|live-call|call-summary|join-failed)$/.test(ctx.page); }
+  function renderNoProject() {
+    pageEl.innerHTML = '<section class="card" style="max-width:520px;margin:10vh auto;text-align:center;padding:32px"><h1>Start with a project</h1><p>Your tasks, chats, calls, files and reports live inside a project.</p><button class="btn btn--dark" type="button" data-act="newproject">' + icon('plus', 18) + 'New project</button></section>';
+  }
   function panelHTML() {
+    if (needsProject()) return '<div class="pn-head"><h2>ProTask</h2></div><div class="pn-scroll"><div class="pn-m"><a class="pn-i" href="dashboard.html">' + icon('home', 18) + '<span class="pn-l">Home</span></a></div></div>';
     if (ctx.page === 'planner') return plannerPanelHTML();
     if (ctx.page === 'settings') return settingsPanelHTML();
     if (/^(files|connections|connect|upload)$/.test(ctx.page)) return filesPanelHTML();
@@ -163,11 +169,11 @@ function ptMain() {
       row('inbox', 'Inbox', { act: 'inbox', badge: unread || '' }) +
       row('tasks', 'My tasks', { href: 'board.html?p=all&mine=1', on: !!ctx.mine }) +
       row('chat', 'Chat', { href: 'chat.html', on: ctx.page === 'chat', badge: chatUnread() || '' }) +
-      '<div class="pn-h"><span>Projects</span><button type="button" data-act="toast" data-msg="Creating projects comes with the backend." aria-label="New project">' + icon('plus', 16) + '</button></div>';
+      '<div class="pn-h"><span>Projects</span><button type="button" data-act="newproject" aria-label="New project">' + icon('plus', 16) + '</button></div>';
     DATA.projects.forEach(function (p) {
       h += row('', esc(p.name), { href: 'project.html?p=' + p.id, on: onProject && ctx.p === p.id, lead: '<i class="pn-dot" style="background:' + p.color + '"></i>', count: open(tasksOf(p.id)).length });
     });
-    h += row('plus', 'New project', { act: 'toast', msg: 'Creating projects comes with the backend.' }) +
+    h += row('plus', 'New project', { act: 'newproject' }) +
       '<div class="pn-h" id="pn-teams"><span>Teams</span><button type="button" data-act="invite" aria-label="Invite people">' + icon('userplus', 16) + '</button></div>';
     DATA.teams.forEach(function (t) { h += '<div class="pn-team">' + icon('users', 18) + '<span class="pn-l">' + esc(t.name) + '</span>' + stack(t.members, 3, 22) + '</div>'; });
     h += row('userplus', 'Invite people', { act: 'invite' }) +
@@ -279,8 +285,27 @@ function ptMain() {
   }
   function fieldErr(f, msg) { var w = f.closest('.fld'); w.classList.toggle('err', !!msg); if (msg) w.querySelector('.msg-e').textContent = msg; }
 
+  function newProjectModal(lead) {
+    var m = modalShell('m-project', 'New project', lead || 'A project holds your tasks, files and people.',
+      '<form novalidate><div class="fld"><label for="np-name">Project name</label><input id="np-name" maxlength="80" placeholder="e.g. Website launch"><span class="msg-e" role="alert"></span></div>' +
+      '<div class="fld"><label for="np-desc">Description (optional)</label><input id="np-desc" maxlength="200"></div>' +
+      '<div class="foot"><button type="button" class="btn btn--line" data-act="close">Cancel</button><button type="submit" class="btn btn--dark">Create project</button></div></form>');
+    var form = $('form', m), name = $('#np-name', m), send = $('[type=submit]', m);
+    name.addEventListener('input', function () { if (name.value.trim()) fieldErr(name, ''); });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!name.value.trim()) { fieldErr(name, 'Give the project a name.'); name.focus(); return; }
+      send.disabled = true;
+      window.ProTaskApi.createProject({ name: name.value.trim(), description: $('#np-desc', m).value.trim() })
+        .then(function () { location.href = 'dashboard.html'; })
+        .catch(function (err) { send.disabled = false; fieldErr(name, err.message || 'The project was not created. Try again.'); });
+    });
+    openOverlay(m, '#np-name');
+  }
+
   function newTaskModal(pre) {
     pre = pre || {};
+    if (!DATA.projects.length) { newProjectModal('Create your first project. Your tasks live inside it.'); return; }
     var projOpts = DATA.projects.map(function (p) { return '<option value="' + p.id + '"' + ((pre.p || (ctx.p !== 'all' ? ctx.p : 'p1')) === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('');
     var whoOpts = DATA.members.map(function (m) { return '<option value="' + m.id + '"' + (m.id === DATA.me ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('');
     var today = dateOf(7), iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
@@ -356,6 +381,7 @@ function ptMain() {
     var act = a.getAttribute('data-act');
     if (act === 'toast') { closePop(); toast(a.getAttribute('data-msg')); }
     else if (act === 'newtask') newTaskModal();
+    else if (act === 'newproject') newProjectModal();
     else if (act === 'invite') inviteModal();
     else if (act === 'inbox') { if (ctx.page === 'chat' || ctx.page === 'channel' || /^(schedule|join)-call$/.test(ctx.page)) notifDrawer(); else inboxDrawer(); }
     else if (act === 'newchannel') newChannelModal();
@@ -724,7 +750,7 @@ function ptMain() {
       return '<' + tag + ' class="pn-i ' + (o.on ? 'is-active' : '') + '" ' + (o.act ? 'data-act="' + o.act + '"' : '') + ' ' + (o.msg ? 'data-msg="' + o.msg + '"' : '') + '>' + (o.lead || icon(ic, 18)) + '<span class="pn-l">' + label + '</span>' + (o.badge ? '<span class="sb-badge">' + o.badge + '</span>' : '') + '</' + (o.href ? 'a' : 'button') + '>';
     };
     var next = 'This chat page comes next.';
-    var h = '<div class="pn-head"><div style="min-width:0"><h2>Website Redesign</h2><div class="pn-sub">Chat space</div></div><button class="mini" type="button" data-act="newchannel" aria-label="New channel" title="New channel">' + icon('plus', 18) + '</button></div><div class="pn-scroll">' +
+    var h = '<div class="pn-head"><div style="min-width:0"><h2>' + esc((DATA.projects[0] || {}).name || 'Chat') + '</h2><div class="pn-sub">Chat space</div></div><button class="mini" type="button" data-act="newchannel" aria-label="New channel" title="New channel">' + icon('plus', 18) + '</button></div><div class="pn-scroll">' +
       '<div class="pn-m">' + row('home', 'Home', { href: 'dashboard.html' }) + row('tasks', 'My tasks', { href: 'board.html?p=all&mine=1' }) + '</div>' +
       row('comments', 'Replies (12)', { act: 'toast', msg: next }) + row('notifications', 'Activity', { href: 'chat.html' }) + row('due-date', 'Follow-ups' + (fuOpen() ? ' (' + fuOpen() + ')' : ''), { act: 'followups' }) + row('activity-log', 'Posts', { act: 'toast', msg: next }) +
       '<div class="pn-h"><span>Pinned</span></div>';
@@ -744,6 +770,7 @@ function ptMain() {
   function renderChat() {
     var pinned = DATA.channels.filter(function (c) { return c.pinned; }).map(function (c) {
       var l = lastMsg(c), u = chanUnread(c);
+      if (!l) return '<a class="pinrow" href="channel.html?c=' + c.id + '"><span class="hash-tile">#</span><div><b>' + esc(c.name) + '</b><p>No messages yet. Say hello.</p></div></a>';
       return '<a class="pinrow" href="channel.html?c=' + c.id + '"><span class="hash-tile">#</span><div><b>' + esc(c.name) + '</b><span class="pw">' + agoLabel(l.ts) + '</span>' +
         '<span class="pu ' + (u ? '' : 'zero') + '">' + (u ? u + ' unread' : 'All read') + '</span><p>' + esc(M(l.who).name.split(' ')[0]) + ': ' + esc(l.text) + '</p></div></a>';
     }).join('');
@@ -752,7 +779,7 @@ function ptMain() {
       return '<div class="member">' + avatar(id, 38) + '<div class="mi"><b>' + esc(m.name) + ' <i class="st ' + m.status + '" title="' + m.status + '"></i></b><small>' + esc(m.role) + '</small></div>' +
         (id !== DATA.me ? '<a class="icon-btn" href="channel.html?c=dm-' + id + '" aria-label="Message ' + esc(m.name) + '" title="Message ' + esc(m.name) + '">' + icon('chat', 18) + '</a>' : '') + '</div>';
     }).join('');
-    pageEl.innerHTML = '<div class="ph"><div class="page-title"><h1>Website Redesign</h1><span class="badge b-grey">Private project channel</span></div>' +
+    pageEl.innerHTML = '<div class="ph"><div class="page-title"><h1>' + esc(DATA.projects[0].name) + '</h1><span class="badge b-grey">Private project channel</span></div>' +
       '<div class="right"><button class="btn btn--dark" type="button" data-act="goto" data-href="channel.html?c=general#compose">' + icon('plus', 18) + 'New message</button></div></div>' +
       '<div class="grid chat-grid"><section class="card" aria-labelledby="c-pin"><div class="card-h"><h2 id="c-pin">Pinned conversations</h2></div><div class="pinlist">' + pinned + '</div></section>' +
       '<section class="card" aria-labelledby="c-act"><div class="card-h"><h2 id="c-act">Recent activity</h2></div><div class="tabs-s" role="tablist">' + [['all', 'All'], ['mention', 'Mentions'], ['task', 'Tasks']].map(function (t) {
@@ -862,7 +889,9 @@ function ptMain() {
     }).join('') + '</div>';
   }
   function renderChannel() {
-    var c = chanById(ctx.c) || DATA.channels[1]; ctx.c = c.id;
+    var c = chanById(ctx.c) || DATA.channels[1] || DATA.channels[0];
+    if (!c) { pageEl.innerHTML = '<p class="empty">No channel yet.</p>'; return; }
+    ctx.c = c.id;
     if (!cs.read[c.id]) { cs.read[c.id] = 1; saveChat(); renderSidebar(); }
     var p = c.p ? P(c.p) : null, dm = c.type === 'dm';
     if (chat.details === null) chat.details = dm && innerWidth > 1300;
@@ -3001,7 +3030,7 @@ function ptMain() {
   function settingsPanelHTML() {
     var item = function (k, ic, label) { return '<a class="pn-i' + (ctx.s === k ? ' is-active' : '') + '" href="settings.html?s=' + k + '"' + (ctx.s === k ? ' aria-current="page"' : '') + '>' + icon(ic, 18) + '<span class="pn-l">' + label + '</span></a>'; };
     return '<div class="pn-head"><h2>Settings</h2></div><div class="pn-scroll">' + item('profile', 'profile', 'Profile') + item('security', 'security', 'Account & security') + item('notifications', 'bell', 'Notifications') + item('preferences', 'filter', 'Preferences') + item('privacy', 'privacy', 'Privacy & data') +
-      '<div class="pn-h"><span>Project</span></div>' + item('project', 'project', esc(rpProj().name)) + item('members', 'members', 'Members') + '</div>';
+      '<div class="pn-h"><span>Project</span></div>' + (rpProj() ? item('project', 'project', esc(rpProj().name)) : '') + item('members', 'members', 'Members') + '</div>';
   }
   function pfInit() { pf = {}; STK.forEach(function (k) { pf[k] = sv.profile[k]; }); }
   function pfDirty() { return !!pf && STK.some(function (k) { return pf[k] !== sv.profile[k]; }); }
@@ -3305,7 +3334,7 @@ function ptMain() {
     DATA.projects = DATA.projects.filter(function (x) { return gone.indexOf(x.id) < 0; });
     tasks = tasks.filter(function (t) { return gone.indexOf(t.p) < 0; });
     Object.keys(DATA).forEach(function (k) { if (Array.isArray(DATA[k]) && k !== 'projects') DATA[k] = DATA[k].filter(function (x) { return !(x && typeof x === 'object' && x.p && gone.indexOf(x.p) > -1); }); });
-    var f = DATA.projects[0].id; if (!P(ctx.p) && ctx.p !== 'all') ctx.p = f; if (!P(rp.p)) rp.p = f; if (!P(fl.p) && fl.p !== 'all') fl.p = f;
+    var f = (DATA.projects[0] || {}).id || 'p1'; if (!P(ctx.p) && ctx.p !== 'all') ctx.p = f; if (!P(rp.p)) rp.p = f; if (!P(fl.p) && fl.p !== 'all') fl.p = f;
   }
   function pjDays(ts) { return Math.max(0, Math.ceil((ts + 7 * 864e5 - Date.now()) / 864e5)); }
   function pjLinkOk(o) { return o.link && pjDays(o.link.ts) > 0; }
@@ -3417,6 +3446,7 @@ function ptMain() {
   function refresh() {
     renderSidebar();
     pageEl.className = 'page';
+    if (needsProject()) { renderNoProject(); return; }
     if (ctx.page === 'home') renderHome(); else if (ctx.page === 'project') renderProject(); else if (ctx.page === 'chat') renderChat(); else if (ctx.page === 'channel') renderChannel(); else if (ctx.page === 'schedule-call') { pageEl.className = 'page page--call'; window.PTCALL.render(); } else if (ctx.page === 'join-call') { pageEl.className = 'page page--call'; window.PTPRE.render(); } else if (ctx.page === 'planner') renderPlanner(); else if (ctx.page === 'files') renderFiles(); else if (ctx.page === 'connections') renderConn(); else if (ctx.page === 'connect') renderConnect(); else if (ctx.page === 'upload') renderUpload(); else if (ctx.page === 'reports') renderReports(); else if (ctx.page === 'reports-member') renderRMember(); else if (ctx.page === 'reports-sprint') renderSprint(); else if (ctx.page === 'reports-milestones') renderMilestones(); else if (ctx.page === 'reports-activity') renderActivity(); else if (ctx.page === 'reports-export') renderExport(); else if (ctx.page === 'settings') renderSettings(); else if (ctx.page === 'waiting') window.PTWR.render(); else if (ctx.page === 'join-failed') window.PTCall.failed(); else if (ctx.page === 'call-summary') window.PTSummary.render(); else if (ctx.page === 'live-call') window.PTLive.render();
     else if (ctx.page === 'whiteboard') { pageEl.className = 'page page--wb'; window.PTWB.render(); } else if (ctx.page === 'taskmap') { pageEl.className = 'page page--wb'; window.PTTM.render(); } else renderBoard();
   }

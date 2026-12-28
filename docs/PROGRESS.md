@@ -61,3 +61,9 @@ Open problems: bridge tests 26 and 27 (due dates) fail around midnight, also wit
 Done: leaving a live call or the waiting room for another page asks first; the menu stays on screen while pages load (js/smooth.js).
 Next: split large files (js/app.js, css/app.css) into smaller ones, reuse components, keep data handling in js/api.js.
 Open problems: the call still ends when you leave its page; keeping it running needs one-page navigation or a separate call window.
+
+## Empty workspace, step 1 (2026-12-28)
+Done: only the demo account (ala.eddine@gmail.com) shows sample content. Other accounts show their own name and members and start empty. "New project" works and the first project gets a #general channel. Browser stores are cleared when another account signs in. Pages that need a project show "Start with a project".
+Next: step 2 empty-state blocks with illustrations; step 3 "Get started" checklist; step 4 real teams.
+Open problems: teams and invitations are not connected to the server yet; call pages are still simulated; "Add channel" saves in the browser only; a second project has no channel of its own; recent files on Home show "undefined" for source and date (seen on the demo account).
+Tests: 90 of 91 pass (known offline test fails).
