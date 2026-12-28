@@ -37,6 +37,7 @@
   function findCall() {
     var list = calls().filter(function (c) { return c.channel === channel.id; });
     var id = PT.qs.get('call');
+    if (PT.qs.get('code')) return null; // joining an instant call from its card
     var chosen = list.filter(function (c) { return c.id === id; })[0];
     if (chosen) return chosen;
     return list.filter(nextStart).sort(function (a, b) { return nextStart(a) - nextStart(b); })[0] || null;
@@ -225,6 +226,7 @@
     stopMeter();
     var now = accepted || {
       id: call ? call.id : null, channel: channel.id,
+      code: call ? call.code : PT.qs.get('code'),
       title: call ? call.title : 'Instant call in #' + channel.name,
       /* The host never waits. Calls saved before this change are your own. */
       waiting: !!(call && call.waiting && call.host && call.host !== PT.me())

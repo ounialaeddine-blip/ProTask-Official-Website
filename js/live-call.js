@@ -45,6 +45,7 @@
     const media = { mic: null, cam: null, share: null };
     let ctx, frame, panel = "", left = false;
     const start = window.PTFLOW.start().startedAt;
+    window.PTACT.enter(); // updates the call card in the chat
     setInterval(() => {
       const s = Math.floor((Date.now() - start) / 1000);
       q("time").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
@@ -124,6 +125,7 @@
       left = true;
       Object.keys(media).forEach(stop);
       window.PTFLOW.end();
+      window.PTACT.leave();
       location.href = "call-summary.html";
     }
 

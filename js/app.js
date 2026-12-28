@@ -789,7 +789,7 @@ function ptMain() {
     return '<a class="tcard-e" href="board.html?p=' + t.p + '"><span class="chk-e ' + (t.status === 'done' ? 'on' : '') + '">' + icon('check', 14) + '</span><span class="te-t"><b>' + esc(t.title) + '</b><small>' + dueLabel(t) + '</small></span><span class="badge ' + ({ todo: 'b-grey', progress: 'b-purple', review: 'b-amber', done: 'b-green' }[t.status]) + '">' + STATUS[t.status].n + '</span>' + avatar(t.who, 24) + '</a>';
   }
   function bodyHTML(m, withReact) {
-    var tid = m.task || cs.taskOf[m.id], t = tid && taskById(tid), h = '<p class="cm-t">' + fmt(m.text) + '</p>';
+    var tid = m.task || cs.taskOf[m.id], t = tid && taskById(tid), h = (window.PTACT && window.PTACT.card(m.text)) || '<p class="cm-t">' + fmt(m.text) + '</p>';
     if (m.file) h += '<div class="fcard"><span class="fi">' + icon('drive', 20) + '</span><div><b>' + esc(m.file.name) + '</b><small>' + esc(m.file.size) + ' · ' + esc(m.file.source) + '</small></div><button class="btn btn--line btn--sm" type="button" data-act="toast" data-msg="Opening files is planned with the Files screen.">Open</button></div>';
     if (t) h += taskCardHTML(t);
     var rs = reactionsOf(m);

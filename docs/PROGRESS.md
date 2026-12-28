@@ -50,3 +50,9 @@ Open problems: the incoming call is a sample and rings only on incoming-call.htm
 Done: summary shows the real date, times and duration; notes are separated per call; action items create a task in the channel's project.
 Still simulated: participants, call chat, incoming call, host admit, audio and video between people. Calls, notes and schedules live in the browser only.
 Next: server routes and a migration for calls; then notifications; then a video service. Update CLAUDE.md and docs/ with the new CdC (calls are still listed as out of scope there).
+
+## Calls: chat call card (2026-12-28, simulated)
+Done: one card per call in the channel (scheduled, live, ended) with spot booking and an activity list. js/call-activity.js, css/call-activity.css.
+Simulated: browser only; colleagues joining and their replies are samples; updates reach other tabs of the same browser only. In the demo, your leaving ends the call.
+Next: database migration and API for calls, then polling for live updates.
+Open problems: bridge tests 26 and 27 (due dates) fail around midnight, also without this change.

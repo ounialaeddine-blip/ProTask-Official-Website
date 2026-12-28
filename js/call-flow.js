@@ -55,7 +55,7 @@
   function url(step) {
     var call = get(), c = encodeURIComponent(call.channel);
     if (step === 'channel') return 'channel.html?c=' + c;
-    if (step === 'precall') return 'join-call.html?c=' + c + (call.id ? '&call=' + encodeURIComponent(call.id) : '');
+    if (step === 'precall') return 'join-call.html?c=' + c + (call.id ? '&call=' + encodeURIComponent(call.id) : call.code ? '&code=' + encodeURIComponent(call.code) : '');
     if (step === 'summary') return 'call-summary.html';
     var page = step === 'waiting' ? 'waiting-room.html' : 'live-call.html';
     var q = [call.mic ? 'mic=1' : '', call.cam ? 'cam=1' : ''].filter(Boolean).join('&');
