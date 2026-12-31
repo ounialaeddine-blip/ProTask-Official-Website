@@ -82,3 +82,9 @@ Tests: 90 of 91 pass (known offline test fails).
 ## Invitation then registration (2026-12-31)
 Done: the link is kept through registration (the code is filled in on the last onboarding step) and through login. Tested for a new and an existing account, 1400 px and 360 px.
 Open: it is kept per browser tab only.
+
+## Project member lists (2027-01-01)
+Done: project member lists, channel members, assignee lists (New task, board filter, share a task) show only that project's members. The server refuses (400) to assign a task to a non-member. Fixed a board crash on a task with no assignee.
+Tested: 91 of 92 pass with TZ=UTC (known offline test fails); two projects in Chromium at 1400 px and 360 px.
+Open: private channels are visible to every member of the project; DMs, Planner and Reports-wide lists still cover everyone you share a project with; old assignments to non-members are left as they are; two due-date tests can fail just after local midnight.
+Next: deploy (hosted PostgreSQL), Google login, domain and email.

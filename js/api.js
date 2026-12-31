@@ -196,7 +196,7 @@
           name: p.name,
           color: p.color,
           desc: p.description,
-          members: (w.members || []).map(function (m) { return state.memberToClient[m.id]; })
+          members: projectMembers(w, p.id)
         };
       });
       write('protask.projects.v1', projects);
@@ -273,6 +273,11 @@
       }
       localStorage.setItem(K_OWNER, userId);
     } catch (e) {}
+  }
+
+  function projectMembers(w, projectId) {
+    var p = (w.projects || []).filter(function (x) { return x.id === projectId; })[0];
+    return ((p && p.member_ids) || []).map(function (id) { return state.memberToClient[id]; });
   }
 
   function freeId(id) {
@@ -398,7 +403,7 @@
         pinned: Boolean(c.pinned),
         unread: 0,
         desc: c.description || '',
-        members: (w.members || []).map(function (m) { return state.memberToClient[m.id]; })
+        members: projectMembers(w, c.project_id)
       };
       return channel;
     });

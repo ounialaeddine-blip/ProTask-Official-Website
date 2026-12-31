@@ -6,7 +6,7 @@
 import express from 'express';
 import { query, one, many, tx } from '../db.js';
 import { requireAuth } from '../auth.js';
-import { requireProjectRole } from '../permissions.js';
+import { requireProjectRole, requireAssignee } from '../permissions.js';
 import { toProject, toUser } from '../realtime.js';
 import rules from '../../../shared/rules.js';
 
@@ -128,6 +128,8 @@ router.post('/projects/:projectId/tasks', requireAuth, async (req, res, next) =>
     const status = STATUSES.includes(req.body.status) ? req.body.status : 'todo';
     const priority = PRIORITIES.includes(req.body.priority) ? req.body.priority : 'Medium';
 
+    await requireAssignee(req.body.assignee_id, req.params.projectId);
+
     const task = await one(
       `INSERT INTO tasks (project_id, title, description, status, priority, label, assignee_id,
                           due_date, sprint_id, milestone_id, created_by, completed_at)
@@ -167,6 +169,8 @@ router.patch('/tasks/:id', requireAuth, async (req, res, next) => {
     const before = await one('SELECT * FROM tasks WHERE id = $1', [req.params.id]);
     if (!before) return res.status(404).json({ error: 'not_found' });
     await requireProjectRole(req.user.id, before.project_id, 'write');
+
+    if (req.body.assignee_id !== before.assignee_id) await requireAssignee(req.body.assignee_id, before.project_id);
 
     const fields = []; const values = [];
     const allowed = {
