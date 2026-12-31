@@ -195,6 +195,7 @@
       }
       try {
         await api.request('POST', '/invitations/accept', { code });
+        try { sessionStorage.removeItem('protask.invite'); } catch (err) { /* ignore */ }
         return true;
       } catch (err) {
         error.textContent = err.message;
@@ -257,5 +258,12 @@
   // step is checked before the workspace is ready, so nothing is skipped.
   const start = Number((location.hash.match(/step-(\d)/) || [])[1]) || 1;
   show(Math.min(Math.max(start, 1), steps.length), false);
+  // Someone who came from an invitation link: the last step is filled in.
+  let invite = '';
+  try { invite = sessionStorage.getItem('protask.invite') || ''; } catch (err) { /* ignore */ }
+  if (invite) {
+    form.querySelector('input[name=start][value=join]').checked = true;
+    document.querySelector('#invite-code').value = invite;
+  }
   syncStartBoxes();
 })();
