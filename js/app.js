@@ -175,7 +175,7 @@ function ptMain() {
       h += row('', esc(p.name), { href: 'project.html?p=' + p.id, on: onProject && ctx.p === p.id, lead: '<i class="pn-dot" style="background:' + p.color + '"></i>', count: open(tasksOf(p.id)).length });
     });
     h += row('plus', 'New project', { act: 'newproject' }) +
-      '<div class="pn-h" id="pn-teams"><span>Teams</span><button type="button" data-act="invite" aria-label="Invite people">' + icon('userplus', 16) + '</button></div>';
+      '<div class="pn-h" id="pn-teams"><span>Teams</span><button type="button" data-act="' + (DATA.real ? 'newteam' : 'invite') + '" aria-label="' + (DATA.real ? 'New team' : 'Invite people') + '">' + icon(DATA.real ? 'plus' : 'userplus', 16) + '</button></div>';
     DATA.teams.forEach(function (t) { h += '<div class="pn-team">' + icon('users', 18) + '<span class="pn-l">' + esc(t.name) + '</span>' + stack(t.members, 3, 22) + '</div>'; });
     h += row('userplus', 'Invite people', { act: 'invite' }) +
       '<div class="pn-h"><span>Direct messages</span></div>';
@@ -330,6 +330,7 @@ function ptMain() {
     openOverlay(m, '#nt-title');
   }
   function inviteModal() {
+    if (DATA.real) { if (DATA.projects.length) window.PTWM.invite(); else newProjectModal('Create a project first. People are invited to a project.'); return; }
     var m = modalShell('m-invite', 'Invite people', 'They get a single-use link by email and join as a member. You stay the admin.',
       '<form novalidate><div class="fld"><label for="iv-mail">Email address</label><input id="iv-mail" type="email" placeholder="name@company.com" autocomplete="off"><span class="msg-e" role="alert"></span></div>' +
       '<div class="two"><div class="fld"><label for="iv-role">Role</label><select id="iv-role"><option value="member">Member</option><option value="admin">Admin</option></select></div>' +
@@ -383,6 +384,7 @@ function ptMain() {
     if (act === 'toast') { closePop(); toast(a.getAttribute('data-msg')); }
     else if (act === 'newtask') newTaskModal();
     else if (act === 'newproject') newProjectModal();
+    else if (act === 'newteam') { if (DATA.projects.length) window.PTWM.team(); else newProjectModal('Create a project first.'); }
     else if (act === 'invite') inviteModal();
     else if (act === 'inbox') { if (ctx.page === 'chat' || ctx.page === 'channel' || /^(schedule|join)-call$/.test(ctx.page)) notifDrawer(); else inboxDrawer(); }
     else if (act === 'newchannel') newChannelModal();
@@ -482,8 +484,17 @@ function ptMain() {
     $$('[data-q]').forEach(function (b) { b.addEventListener('click', function () { q.value = b.getAttribute('data-q'); answer(q.value); }); });
   }
 
+  function getStarted() {
+    if (!DATA.real) return '';
+    return PTStart({
+      project: DATA.projects.length > 0,
+      task: tasks.length > 0,
+      invite: DATA.members.length > 1 || DATA.pendingInvites > 0,
+      message: DATA.channels.some(function (c) { return msgsOf(c).some(function (m) { return m.who === DATA.me; }); })
+    });
+  }
   function renderHome() {
-    if (!DATA.projects.length) { pageEl.innerHTML = '<div class="hello"><div><h1>' + esc(greeting()) + '</h1><p>Welcome to ProTask.</p></div></div>'; pageEl.insertAdjacentHTML('beforeend', PTEmpty('project', 'Start with a project', 'Create your first project, then add tasks to it.', emptyButton('newproject', 'New project'))); return; }
+    if (!DATA.projects.length) { pageEl.innerHTML = '<div class="hello"><div><h1>' + esc(greeting()) + '</h1><p>Welcome to ProTask.</p></div></div>' + getStarted(); pageEl.insertAdjacentHTML('beforeend', PTEmpty('project', 'Start with a project', 'Create your first project, then add tasks to it.', emptyButton('newproject', 'New project'))); return; }
     var s = stats(tasks), h = health(tasks);
     var rows = DATA.projects.map(function (p) {
       var ts = tasksOf(p.id), st = stats(ts), hh = health(ts), rd = reading(hh.score);
@@ -501,6 +512,7 @@ function ptMain() {
     }).join('');
     pageEl.innerHTML =
       '<div class="hello"><div><h1>' + esc(greeting()) + '</h1><p>Here is where all your projects stand today.</p></div><div class="actions"><button class="btn btn--line" type="button" data-act="invite">' + icon('userplus', 18) + 'Invite people</button><button class="btn btn--soft" type="button" data-act="toast" data-msg="Reports are planned after the dashboards.">' + icon('reports', 18) + 'Weekly report</button></div></div>' +
+      getStarted() +
       kpisHTML(tasks) +
       '<div class="grid row-home-a"><section class="card" aria-labelledby="h-ag"><div class="card-h"><h2 id="h-ag">Today’s agenda</h2><button class="more" type="button" data-act="goto" data-href="planner.html">Open planner ' + icon('right', 14) + '</button></div><div class="agenda">' + agendaHTML() + '</div></section>' +
       '<section class="card" aria-labelledby="h-in"><div class="card-h"><h2 id="h-in">Inbox</h2><button class="more" type="button" data-act="inbox">View all ' + icon('right', 14) + '</button></div><div id="inbox-body">' + inboxCard() + '</div></section>' +
@@ -758,7 +770,7 @@ function ptMain() {
     var next = 'This chat page comes next.';
     var h = '<div class="pn-head"><div style="min-width:0"><h2>' + esc((DATA.projects[0] || {}).name || 'Chat') + '</h2><div class="pn-sub">Chat space</div></div><button class="mini" type="button" data-act="newchannel" aria-label="New channel" title="New channel">' + icon('plus', 18) + '</button></div><div class="pn-scroll">' +
       '<div class="pn-m">' + row('home', 'Home', { href: 'dashboard.html' }) + row('tasks', 'My tasks', { href: 'board.html?p=all&mine=1' }) + '</div>' +
-      row('comments', (DATA.sampleCounts === false ? 'Replies' : 'Replies (12)'), { act: 'toast', msg: next }) + row('notifications', 'Activity', { href: 'chat.html' }) + row('due-date', 'Follow-ups' + (fuOpen() ? ' (' + fuOpen() + ')' : ''), { act: 'followups' }) + row('activity-log', 'Posts', { act: 'toast', msg: next }) +
+      row('comments', (DATA.real ? 'Replies' : 'Replies (12)'), { act: 'toast', msg: next }) + row('notifications', 'Activity', { href: 'chat.html' }) + row('due-date', 'Follow-ups' + (fuOpen() ? ' (' + fuOpen() + ')' : ''), { act: 'followups' }) + row('activity-log', 'Posts', { act: 'toast', msg: next }) +
       '<div class="pn-h"><span>Pinned</span></div>';
     DATA.channels.filter(function (c) { return c.pinned; }).forEach(function (c) { var u = chanUnread(c); h += row('', esc(c.name), { href: 'channel.html?c=' + c.id, on: ctx.c === c.id, lead: hash(), badge: u || '' }); });
     h += '<div class="pn-h"><span>Channels</span></div>';
@@ -1027,6 +1039,7 @@ function ptMain() {
   /* ---------- 7c. Chat overlays: new channel, follow-ups, notifications ---------- */
   function slug(v) { return v.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-{2,}/g, '-').slice(0, 40); }
   function newChannelModal() {
+    if (DATA.real) { window.PTWM.channel(); return; }
     var proj = P('p1') || { name: 'this project', members: [] }, people = {};
     var m = modalShell('m-chan', 'Create a channel', 'Channels keep a project conversation in one place.',
       '<form novalidate><div class="fld"><label for="nc-name">Channel name</label><div class="nc-name"><span class="hash-tile">#</span><input id="nc-name" maxlength="40" placeholder="e.g. design-review" autocomplete="off"></div><span class="msg-e" role="alert"></span></div>' +

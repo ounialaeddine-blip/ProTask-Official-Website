@@ -72,3 +72,9 @@ Tests: 90 of 91 pass (known offline test fails).
 Done: shared empty state (js/empty-state.js, css/empty-state.css) on Home, boards/My tasks, chat, files, reports and pages with no project. Pictures are read from images/empty/ (ignored by Git, test use only). Fixed "undefined" on Recent files and "null" under a project without description.
 Next: step 3 "Get started" checklist; step 4 real teams, invitations and channels.
 Open: design our own illustrations; planner keeps its timeline view for empty accounts.
+
+## Empty workspace, steps 3 and 4 (2026-12-31)
+Done: "Get started" checklist on Home; teams (new server/src/routes/teams.js); invitations send a real single-use link; "Add channel" saves on the server. No database migration was needed. The first project no longer creates an empty "Founders" team.
+Tested: two accounts (create project, task, invite, accept, message, channel, team) at 1400 px and 360 px.
+Open: teams cannot be edited or deleted from the screen; direct messages are saved in the browser only; every member list shows all workspace people, not only the project's; channel names are checked for duplicates in the form only; invitation by an account that is not yet registered is untested; email is printed in the server terminal; calls are simulated.
+Tests: 90 of 91 pass (known offline test fails).

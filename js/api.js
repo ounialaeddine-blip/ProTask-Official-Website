@@ -307,9 +307,14 @@
     D.account = { email: u.email, verified: Boolean(u.verified) };
 
     D.tasks = [];
-    D.sampleCounts = false;
-    D.teams = [];
-    D.pendingInvites = 0;
+    D.real = true;
+    var teams = {};
+    (w.teams || []).forEach(function (t) {
+      var one = teams[t.id] || (teams[t.id] = { id: t.id, name: t.name, members: [] });
+      if (state.memberToClient[t.user_id]) one.members.push(state.memberToClient[t.user_id]);
+    });
+    D.teams = Object.keys(teams).map(function (k) { return teams[k]; });
+    D.pendingInvites = w.pending_invites || 0;
     D.events = [];
     D.activity = [];
     D.dmUnread = {};
@@ -741,6 +746,8 @@
     request: request,
     boot: boot,
     createProject: createProject,
+    projectServerId: function (short) { return state.toServer[short]; },
+    memberServerId: function (short) { return state.memberToServer[short]; },
     sync: function () { return sync(false); },
 
     // helpers

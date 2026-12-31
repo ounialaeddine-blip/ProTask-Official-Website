@@ -2,3 +2,17 @@
 .es-img { inline-size: 160px; block-size: 160px; object-fit: contain; }
 .es-title { margin: 0; font: 700 20px/1.3 var(--font-title); }
 .es-text { margin: 0 0 6px; color: #5f6478; }
+
+.gs { max-width: 640px; margin: 0 auto 16px; inline-size: 100%; }
+.gs-top { display: flex; align-items: center; gap: 12px; }
+.gs-top h2 { margin: 0; font: 700 18px/1.3 var(--font-title); }
+.gs-hide { margin-inline-start: auto; border: 0; background: none; color: #5f6478; cursor: pointer; font: inherit; text-decoration: underline; }
+.gs ol { list-style: none; margin: 12px 0 0; padding: 0; }
+.gs li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-block-start: 1px solid #eceef4; }
+.gs-mark { display: grid; place-items: center; inline-size: 22px; block-size: 22px; border: 2px solid #c9ccd8; border-radius: 50%; font-size: 13px; }
+.gs li.is-done .gs-mark { background: #078d3b; border-color: #078d3b; color: #fff; }
+.gs-label { flex: 1; }
+.gs-state { color: #066b2d; font-size: 13px; }
+.wm-people { border: 1px solid #e4e6ee; border-radius: 10px; max-block-size: 180px; overflow: auto; }
+.wm-people label { display: flex; gap: 8px; padding: 4px 0; }
+.wm-err { color: #b42318; margin: 6px 0 0; }
