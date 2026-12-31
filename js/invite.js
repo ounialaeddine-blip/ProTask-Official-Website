@@ -26,6 +26,9 @@
     show('broken');
   }
 
+  // Kept for this tab, so it survives creating an account or logging in.
+  if (token) { try { sessionStorage.setItem('protask.invite', token); } catch (err) { /* ignore */ } }
+
   /* ---------- the invitation itself ---------- */
   async function lookAtInvitation() {
     if (!token) { broken('The link is missing its code. Ask the project owner for a new one.'); return; }
@@ -50,6 +53,8 @@
       errorBox.textContent = '';
       show('invite');
     } catch (err) {
+      // A link that cannot be used must not come back later.
+      try { sessionStorage.removeItem('protask.invite'); } catch (e) { /* ignore */ }
       broken(err.message);
     }
   }

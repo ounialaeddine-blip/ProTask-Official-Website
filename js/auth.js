@@ -144,7 +144,10 @@ if (loginForm) {
       });
       // The session cookie is set by the server, so the pages find the
       // person straight away.
-      window.location.href = (data && data.user && data.user.onboarding_done === false) ? 'onboarding.html' : 'dashboard.html';
+      let invite = '';
+      try { invite = sessionStorage.getItem('protask.invite') || ''; } catch (err) { /* ignore */ }
+      const home = invite ? 'invite.html?token=' + encodeURIComponent(invite) : 'dashboard.html';
+      window.location.href = (data && data.user && data.user.onboarding_done === false) ? 'onboarding.html' : home;
     } catch (err) {
       busy(button, false, 'Log in');
       alertBox.classList.add('is-visible');

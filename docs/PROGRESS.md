@@ -78,3 +78,7 @@ Done: "Get started" checklist on Home; teams (new server/src/routes/teams.js); i
 Tested: two accounts (create project, task, invite, accept, message, channel, team) at 1400 px and 360 px.
 Open: teams cannot be edited or deleted from the screen; direct messages are saved in the browser only; every member list shows all workspace people, not only the project's; channel names are checked for duplicates in the form only; invitation by an account that is not yet registered is untested; email is printed in the server terminal; calls are simulated.
 Tests: 90 of 91 pass (known offline test fails).
+
+## Invitation then registration (2026-12-31)
+Done: the link is kept through registration (the code is filled in on the last onboarding step) and through login. Tested for a new and an existing account, 1400 px and 360 px.
+Open: it is kept per browser tab only.
