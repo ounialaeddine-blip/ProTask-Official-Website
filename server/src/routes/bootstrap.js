@@ -93,7 +93,7 @@ router.get('/bootstrap', requireAuth, async (req, res, next) => {
       ),
       many(
         `SELECT t.id, t.name, tm.user_id FROM teams t
-           JOIN team_members tm ON tm.team_id = t.id
+           LEFT JOIN team_members tm ON tm.team_id = t.id
           WHERE t.workspace_id = $1`,
         [projects[0].workspace_id]
       ),
@@ -164,7 +164,16 @@ router.get('/bootstrap', requireAuth, async (req, res, next) => {
       [userId]
     );
 
+    const invites = await one(
+      `SELECT count(*)::int AS n FROM invites i
+         JOIN project_members pm ON pm.project_id = i.project_id AND pm.user_id = $1
+        WHERE pm.role IN ('owner', 'admin') AND i.accepted_at IS NULL
+          AND i.revoked_at IS NULL AND i.expires_at > now()`,
+      [userId]
+    );
+
     res.json({
+      pending_invites: invites.n,
       user: publicUser(req.user),
       projects, members, teams,
       tasks: tasks.map(shapeTask),

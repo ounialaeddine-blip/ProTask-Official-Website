@@ -58,7 +58,6 @@ router.post('/', requireAuth, async (req, res, next) => {
     if (!workspaceId) {
       const ws = await one('INSERT INTO workspaces (name) VALUES ($1) RETURNING id', [name]);
       await query('INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1, $2, $3)', [ws.id, req.user.id, 'owner']);
-      await query('INSERT INTO teams (workspace_id, name) VALUES ($1, $2)', [ws.id, 'Founders']);
       workspaceId = { workspace_id: ws.id };
     }
 
@@ -208,6 +207,7 @@ router.post('/:id/invites', requireAuth, async (req, res, next) => {
     const token = crypto.randomBytes(24).toString('base64url');
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
     const role = req.body.role || 'member';
+    if (!['admin', 'member', 'viewer'].includes(role)) return res.status(400).json({ error: 'bad_role', message: 'Choose member, admin or viewer.' });
     const email = req.body.email ? String(req.body.email).trim().toLowerCase() : null;
 
     const invite = await one(
