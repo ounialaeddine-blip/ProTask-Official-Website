@@ -84,6 +84,15 @@ router.get('/bootstrap', requireAuth, async (req, res, next) => {
       });
     }
 
+    // Who belongs to which project: each page lists only those people.
+    const memberships = await many(
+      'SELECT project_id, user_id FROM project_members WHERE project_id = ANY($1::uuid[])',
+      [projectIds]
+    );
+    for (const p of projects) {
+      p.member_ids = memberships.filter((m) => m.project_id === p.id).map((m) => m.user_id);
+    }
+
     const [members, teams, tasks, files, channels, notifications, plannerItems, requests, activity] = await Promise.all([
       many(
         `SELECT DISTINCT u.id, u.name, u.email, u.avatar_color, u.status, u.role_title

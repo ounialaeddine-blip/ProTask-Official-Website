@@ -2,7 +2,7 @@
 import express from 'express';
 import { query, one, many } from '../db.js';
 import { requireAuth } from '../auth.js';
-import { requireProjectRole, roleFor } from '../permissions.js';
+import { requireProjectRole, roleFor, requireAssignee } from '../permissions.js';
 import { toProject, toUser } from '../realtime.js';
 import { shapeTask } from './tasks.js';
 
@@ -240,6 +240,7 @@ router.post('/messages/:id/make-task', requireAuth, async (req, res, next) => {
     await requireProjectRole(req.user.id, message.project_id, 'write');
 
     const title = String(req.body.title || message.body || '').slice(0, 200);
+    await requireAssignee(req.body.assignee_id, message.project_id);
     const task = await one(
       `INSERT INTO tasks (project_id, title, status, priority, label, assignee_id, due_date, created_by)
        VALUES ($1, $2, 'todo', $3, $4, $5, $6, $7) RETURNING *`,

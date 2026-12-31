@@ -23,7 +23,7 @@ function ptMain() {
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
-  function M(id) { return DATA.members.filter(function (m) { return m.id === id; })[0] || { id: id, name: id, color: '#98a2b3', role: '' }; }
+  function M(id) { return DATA.members.filter(function (m) { return m.id === id; })[0] || { id: id, name: id || 'Unassigned', color: '#98a2b3', role: '' }; }
   function P(id) { return DATA.projects.filter(function (p) { return p.id === id; })[0]; }
   function initialsFL(n) { var w = n.trim().split(/\s+/).filter(Boolean); return ((w[0] || 'A')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); }
   function initials(n) { return n.replace(/\./g, '').split(' ').map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); }
@@ -304,11 +304,20 @@ function ptMain() {
     openOverlay(m, '#np-name');
   }
 
+  // The people of one project; everyone you work with when no single project is chosen.
+  function peopleOf(pid) {
+    var p = pid && pid !== 'all' && P(pid);
+    return p ? DATA.members.filter(function (m) { return p.members.indexOf(m.id) > -1; }) : DATA.members;
+  }
+
   function newTaskModal(pre) {
     pre = pre || {};
     if (!DATA.projects.length) { newProjectModal('Create your first project. Your tasks live inside it.'); return; }
     var projOpts = DATA.projects.map(function (p) { return '<option value="' + p.id + '"' + ((pre.p || (ctx.p !== 'all' ? ctx.p : 'p1')) === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('');
-    var whoOpts = DATA.members.map(function (m) { return '<option value="' + m.id + '"' + (m.id === DATA.me ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('');
+    function whoOptions(pid) {
+      return peopleOf(pid).map(function (m) { return '<option value="' + m.id + '"' + (m.id === DATA.me ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('');
+    }
+    var whoOpts = whoOptions(pre.p || (ctx.p !== 'all' ? ctx.p : 'p1'));
     var today = dateOf(7), iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
     var m = modalShell('m-task', 'New task', 'Add a task to a project. Assignee and due date can be changed later.',
       '<form novalidate><div class="fld"><label for="nt-title">Task title</label><input id="nt-title" maxlength="120" placeholder="e.g. Prepare the demo script" value="' + esc(pre.title || '') + '"><span class="msg-e" role="alert"></span></div>' +
@@ -316,6 +325,7 @@ function ptMain() {
       '<div class="two"><div class="fld"><label for="nt-due">Due date</label><input id="nt-due" type="date" value="' + iso + '"></div><div class="fld"><label for="nt-pr">Priority</label><select id="nt-pr"><option>High</option><option selected>Medium</option><option>Low</option></select></div></div>' +
       '<div class="foot"><button type="button" class="btn btn--line" data-act="close">Cancel</button><button type="submit" class="btn btn--dark">Create task</button></div></form>');
     var form = $('form', m), title = $('#nt-title', m);
+    $('#nt-p', m).addEventListener('change', function (e) { $('#nt-who', m).innerHTML = whoOptions(e.target.value); });
     title.addEventListener('blur', function () { fieldErr(title, title.value.trim() ? '' : 'Give the task a title so your team knows what to do.'); });
     title.addEventListener('input', function () { if (title.value.trim()) fieldErr(title, ''); });
     form.addEventListener('submit', function (e) {
@@ -610,7 +620,7 @@ function ptMain() {
   function renderBoard() {
     var p = ctx.p === 'all' ? null : (P(ctx.p) || DATA.projects[0]);
     var ts = boardTasks(), g = groups();
-    var members = DATA.members.map(function (m) { return '<option value="' + m.id + '"' + (bf.who === m.id ? ' selected' : '') + '>' + esc(M(m.id).name) + '</option>'; }).join('');
+    var members = peopleOf(p && p.id).map(function (m) { return '<option value="' + m.id + '"' + (bf.who === m.id ? ' selected' : '') + '>' + esc(M(m.id).name) + '</option>'; }).join('');
     var labels = ['Design', 'Frontend', 'Backend', 'Development', 'Documentation', 'Content'].map(function (l) { return '<option' + (bf.label === l ? ' selected' : '') + '>' + l + '</option>'; }).join('');
     var head = p ? projectHead(p, 'Board') : '<nav class="crumbs"><a href="dashboard.html">Home</a> / <span>' + (ctx.mine ? 'My tasks' : 'All tasks') + '</span></nav><div class="page-title"><h1>' + (ctx.mine ? 'My tasks' : 'All tasks') + '</h1></div><p class="sub">Tasks from every project in one board.</p>';
     var body, scope = p ? tasksOf(p.id) : ctx.mine ? tasks.filter(function (t) { return t.who === DATA.me; }) : tasks;
@@ -1739,12 +1749,13 @@ function ptMain() {
     var sel = $('#sh-t', m), dEl = $('#sh-d', m), sw = $('#sh-sw', m), box = $('#sh-ppl', m), find = $('#sh-find', m), note = $('#sh-note', m), msgEl = $('#sh-m', m);
     function drawTask() {
       cur = taskById(sel.value) || cur; $('#sh-tb', m).textContent = cur.title;
+      Object.keys(people).forEach(function (id) { if (!peopleOf(cur.p).some(function (x) { return x.id === id; })) delete people[id]; });
       $('#sh-ts', m).textContent = ((P(cur.p) || {}).name || '') + ' • Due ' + longDay(Math.max(0, cur.due)).replace(',', '');
       $('#sh-tc', m).textContent = STL[cur.status] || 'To do'; dEl.value = isoOf(Math.max(0, cur.due));
     }
     function drawPeople() {
       var v = find.value.trim().toLowerCase(), ids = Object.keys(people);
-      box.innerHTML = DATA.members.filter(function (x) { return x.id !== DATA.me && (!v || x.name.toLowerCase().indexOf(v) > -1 || people[x.id]); }).map(function (x) {
+      box.innerHTML = peopleOf((taskById(sel.value) || cur).p).filter(function (x) { return x.id !== DATA.me && (!v || x.name.toLowerCase().indexOf(v) > -1 || people[x.id]); }).map(function (x) {
         return '<button type="button" class="sh-p' + (people[x.id] ? ' is-on' : '') + '" data-p="' + x.id + '" aria-pressed="' + !!people[x.id] + '">' + avatar(x.id, 24) + esc(x.name.split(' ')[0] + (x.name.split(' ')[1] ? ' ' + x.name.split(' ')[1].charAt(0) + '.' : '')) + '</button>';
       }).join('') + (ids.length ? '<button type="button" class="sh-p sh-clr" data-clear="1" aria-label="Clear selection">' + icon('close', 14) + '</button>' : '');
       msgEl.placeholder = 'Add a note' + (ids.length ? ' for ' + M(ids[0]).name.split(' ')[0] : '') + ' (optional)';
@@ -1754,7 +1765,7 @@ function ptMain() {
       var on = sw.checked; dEl.disabled = !on; $('#sh-swt', m).textContent = on ? 'Suggest a date instead of assigning' : 'Assign it to them now';
       note.textContent = on ? 'They get a request first. If they accept, the task is planned on that date in their agenda and yours.' : 'The first person you pick becomes the owner right away. Others can follow the task. It moves from your agenda to theirs.';
     }
-    sel.addEventListener('change', drawTask); find.addEventListener('input', drawPeople); sw.addEventListener('change', drawMode);
+    sel.addEventListener('change', function () { drawTask(); drawPeople(); }); find.addEventListener('input', drawPeople); sw.addEventListener('change', drawMode);
     box.addEventListener('click', function (e) { var b = e.target.closest('[data-p]'), c = e.target.closest('[data-clear]'); if (b) { var i = b.getAttribute('data-p'); if (people[i]) delete people[i]; else people[i] = 1; } else if (c) people = {}; drawPeople(); });
     $$('input[name=sh-perm]', m).forEach(function (r) { r.addEventListener('change', function () { perm = r.value; }); });
     $('form', m).addEventListener('submit', function (e) {

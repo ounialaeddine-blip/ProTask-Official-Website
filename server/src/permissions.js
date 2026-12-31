@@ -42,6 +42,16 @@ export async function roleFor(userId, projectId) {
   return row ? row.role : null;
 }
 
+// A task can only be given to someone who belongs to its project.
+export async function requireAssignee(userId, projectId) {
+  if (!userId) return;
+  if (await roleFor(userId, projectId)) return;
+  const err = new Error('That person is not a member of this project.');
+  err.status = 400;
+  err.code = 'assignee_not_member';
+  throw err;
+}
+
 // The role a user holds on a workspace, used as a fallback for the
 // projects they have not joined yet.
 export async function workspaceRoleFor(userId, workspaceId) {

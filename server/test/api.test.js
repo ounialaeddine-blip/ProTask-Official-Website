@@ -209,6 +209,9 @@ test('assigning a task notifies the assignee', async () => {
   const other = await register('assignee@example.com');
   assert.equal(other.status, 201);
   const otherId = other.data.user.id;
+  // Only project members can be assigned, so sign back in as the owner and add them.
+  await login('member@example.com');
+  await call('POST', `/projects/${projectId}/members`, { email: 'assignee@example.com' });
 
   const created = await call('POST', `/projects/${projectId}/tasks`, { title: 'For you' });
   await call('PATCH', `/tasks/${created.data.task.id}`, { assignee_id: otherId });
@@ -385,4 +388,26 @@ test('an invitation link lasts seven days and can be revoked', async () => {
   const list = await call('GET', `/projects/${projectId}/invites`);
   const revoked = list.data.invites.find((i) => i.id === res.data.invite.id);
   assert.ok(revoked.revoked_at, 'the invite must be marked as revoked');
+});
+
+test('member lists stay inside each project, and outsiders cannot be assigned', async () => {
+  const account = (n) => ({ name: n, email: `${n.toLowerCase()}@lists.test`, password: 'long-enough-pass-2027' });
+  cookie = '';
+  const outsider = (await call('POST', '/auth/register', account('Outsider'))).data.user;
+  cookie = '';
+  const owner = (await call('POST', '/auth/register', account('Owner'))).data.user;
+  const a = (await call('POST', '/projects', { name: 'A' })).data.project;
+  const b = (await call('POST', '/projects', { name: 'B' })).data.project;
+  await call('POST', `/projects/${b.id}/members`, { email: 'outsider@lists.test' });
+
+  const boot = (await call('GET', '/bootstrap')).data;
+  const ids = (id) => boot.projects.find((p) => p.id === id).member_ids;
+  assert.deepEqual(ids(a.id), [owner.id]);
+  assert.deepEqual([...ids(b.id)].sort(), [owner.id, outsider.id].sort());
+
+  const refused = await call('POST', `/projects/${a.id}/tasks`, { title: 'x', assignee_id: outsider.id });
+  assert.equal(refused.status, 400);
+  const task = (await call('POST', `/projects/${a.id}/tasks`, { title: 'y' })).data.task;
+  assert.equal((await call('PATCH', `/tasks/${task.id}`, { assignee_id: outsider.id })).status, 400);
+  assert.equal((await call('POST', `/projects/${b.id}/tasks`, { title: 'z', assignee_id: outsider.id })).status, 201);
 });
