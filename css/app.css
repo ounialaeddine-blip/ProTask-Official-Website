@@ -36,25 +36,25 @@ body.app{font-family:var(--font-text);color:var(--ink);background:var(--mist);-w
 /* ---------- 2. Shell: dark icon rail + light side panel + floating cards (ClickUp-like) ---------- */
 body.app{background:var(--canvas)}
 .shell{display:flex;height:100vh;overflow:hidden;background:var(--canvas)}
-.rail{width:80px;flex:none;margin:8px 0 8px 8px;border-radius:20px;background:var(--navy);display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px 12px;overflow-y:auto;scrollbar-width:none;z-index:30}
+.rail{width:80px;flex:none;margin:8px 0 8px 8px;border-radius:20px;background:var(--navy);display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px 10px;overflow-y:auto;scrollbar-width:none;z-index:30}
 .rail::-webkit-scrollbar{display:none}
 .rail>*{flex:none}
-.rail-logo{display:grid;place-items:center;width:44px;height:44px;margin-bottom:8px;border-radius:12px;background:rgba(255,255,255,.07)}
+.rail-logo{display:grid;place-items:center;width:44px;height:44px;margin-bottom:4px;border-radius:12px;background:rgba(255,255,255,.07)}
 .rail-logo img{width:30px;height:30px}
-.app .rail-i{width:68px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:3px 0;border:0;background:none;color:#b4c2da;font:500 11.5px/1.15 var(--font-text);text-align:center;border-radius:12px;cursor:pointer}
-.rail-ic{position:relative;display:grid;place-items:center;width:40px;height:34px;border-radius:10px;transition:background .15s,color .15s;--accent:currentColor}
+.app .rail-i{width:68px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:2px 0;border:0;background:none;color:#b4c2da;font:500 11.5px/1.15 var(--font-text);text-align:center;border-radius:12px;cursor:pointer}
+.rail-ic{position:relative;display:grid;place-items:center;width:40px;height:32px;border-radius:10px;transition:background .15s,color .15s;--accent:currentColor}
 .app .rail-i:hover .rail-ic{background:rgba(255,255,255,.1);color:#fff}
 .app .rail-i:hover{color:#fff}
 .app .rail-i.is-active,.app .rail-more[aria-expanded=true]{color:#fff;font-weight:600}
 .app .rail-i.is-active .rail-ic,.app .rail-more[aria-expanded=true] .rail-ic{background:rgba(255,255,255,.18);color:#fff}
 .app .rail a:focus-visible,.app .rail button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .rail-dot{position:absolute;top:5px;right:7px;width:9px;height:9px;border-radius:50%;background:#8b6dff;border:2px solid var(--navy)}
-.rail-sp{flex:1;min-height:6px}
+.rail-sp{flex:1;min-height:0}
 .app .rail>.rail-sp{flex:1}
-.rail-me{position:relative;border:0;background:none;padding:0;margin-top:6px;border-radius:50%}
+.rail-me{position:relative;border:0;background:none;padding:0;margin-top:2px;border-radius:50%}
 .rail-me .avatar{border-color:var(--navy)}
 .rail-me .st{position:absolute;right:0;bottom:0;border:2px solid var(--navy);width:12px;height:12px}
-@media (max-height:740px){.rail{gap:1px;padding-block:10px}.rail-logo{width:40px;height:40px;margin-bottom:4px}.app .rail-i{padding:1px 0;gap:1px}.rail-ic{height:28px}.rail-me{margin-top:3px}}
+@media (max-height:710px){.rail{gap:2px;padding-block:10px}.rail-logo{width:40px;height:40px}.app .rail-i{padding:1px 0;gap:2px}.rail-ic{height:28px}}
 .pop.pop--more{width:288px;padding:10px;border-radius:14px}
 .pop--more .cap{padding:2px 6px 8px}
 .mm-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
