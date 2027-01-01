@@ -29,17 +29,17 @@
 .story figure img{max-width:220px;filter:grayscale(1);mix-blend-mode:multiply}
 /* individual reviews: three scrolling columns */
 #individuals{background:#fff;padding-top:40px}
-.pill{display:table;margin:0 auto 16px;padding:4px 16px;border:1px solid var(--line);border-radius:8px}
-.cols{display:flex;justify-content:center;gap:24px;height:640px;overflow:hidden;-webkit-mask:linear-gradient(#0000,#000 25%,#000 75%,#0000);mask:linear-gradient(#0000,#000 25%,#000 75%,#0000)}
-.col{width:320px;max-width:100%}
-.col figure{margin:0 0 24px;padding:32px;border:1px solid var(--line);border-radius:24px;background:#fff;box-shadow:0 10px 20px -8px rgb(32 32 32/.12)}
-.col blockquote{margin:0 0 20px}
-.col figcaption{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--grey);line-height:1.35}
-.col figcaption i{width:32px;height:32px;border-radius:50%;background:var(--purple);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:600}
-.col figcaption b{display:block;color:var(--ink)}
-@media(max-width:1060px){.col:nth-child(3){display:none}}
-@media(max-width:700px){.col:nth-child(2){display:none}}
-@media(prefers-reduced-motion:reduce){.cols{height:auto;-webkit-mask:none;mask:none}}
-.story .face,.col .face{border-radius:50%;object-fit:cover;flex:none}
+.t-label{display:table;margin:0 auto 16px;padding:4px 16px;border:1px solid var(--line);border-radius:8px}
+.rcols{display:flex;justify-content:center;gap:24px;height:640px;overflow:hidden;-webkit-mask:linear-gradient(#0000,#000 25%,#000 75%,#0000);mask:linear-gradient(#0000,#000 25%,#000 75%,#0000)}
+.rcol{width:320px;max-width:100%}
+.rcol figure{margin:0 0 24px;padding:32px;border:1px solid var(--line);border-radius:24px;background:#fff;box-shadow:0 10px 20px -8px rgb(32 32 32/.12)}
+.rcol blockquote{margin:0 0 20px}
+.rcol figcaption{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--grey);line-height:1.35}
+.rcol figcaption i{width:32px;height:32px;border-radius:50%;background:var(--purple);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:600}
+.rcol figcaption b{display:block;color:var(--ink)}
+@media(max-width:1060px){.rcol:nth-child(3){display:none}}
+@media(max-width:700px){.rcol:nth-child(2){display:none}}
+@media(prefers-reduced-motion:reduce){.rcols{height:auto;-webkit-mask:none;mask:none}}
+.story .face,.rcol .face{border-radius:50%;object-fit:cover;flex:none}
 .story .face{width:40px;height:40px}
-.col .face{width:32px;height:32px}
+.rcol .face{width:32px;height:32px}
