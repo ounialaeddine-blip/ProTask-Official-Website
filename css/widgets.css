@@ -21,3 +21,11 @@ body,.hero,.section,.section--box{background:#fff}
 .heat{grid-auto-columns:minmax(0,1fr)}
 .bar span{background:var(--purple)}
 @media(max-width:500px){.w4{grid-column:auto}}
+/* footer: airy Notion-like layout, ProTask fonts and colors */
+.footer{background:#fff;padding:96px 0 40px}
+.footer h3{color:var(--grey);font:500 14px/1 var(--font-text)}
+.footer nav a{color:var(--ink)}
+.footer nav a:hover{color:var(--purple)}
+.footer__brand p{font:600 20px/1.45 var(--font-title);color:var(--ink);margin:64px 0 16px;max-width:280px}
+.footer__bottom{border-top:0;margin-top:64px}
+@media(max-width:700px){.footer__brand p{margin-top:24px}}
