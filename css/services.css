@@ -1,0 +1,16 @@
+/* "Services inside ProTask" marquee, under the feature strip */
+.svc{padding:64px 0 24px}
+.svc__card{position:relative;margin:0;border-block:1px solid var(--line)}
+.svc__title{position:absolute;inset:0 0 auto;transform:translateY(-50%);display:flex;justify-content:center;margin:0;padding:0 40px}
+.svc__title span{padding:0 24px;background:#fff;text-align:center;font:500 20px/28px var(--font-text);letter-spacing:-.2px}
+.svc__title b{font-weight:500;color:transparent;background:linear-gradient(90deg,var(--ink) 45%,#ffaa40 47%,#9c40ff 50%,#ffaa40 53%,var(--ink) 55%) 0 0/250% 100% no-repeat;-webkit-background-clip:text;background-clip:text}
+.svc__ring{position:absolute;inset:-1px 0;border:1px solid transparent;border-radius:0;pointer-events:none;overflow:hidden;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.svc__ring i{position:absolute;top:0;left:0;width:100px;height:100px;margin:-50px;background:radial-gradient(closest-side,#9c40ff,#ffaa40 55%,transparent)}
+.svc__view{overflow:hidden;padding:48px 0 40px;-webkit-mask:linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000);mask:linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000)}
+.svc__track{display:flex;width:max-content;animation:svc 30s linear infinite}
+.svc__view:hover .svc__track{animation-play-state:paused}
+.svc__set{display:flex;align-items:center;gap:72px;margin:0;padding:0 72px 0 0;list-style:none;height:56px}
+.svc__set img{display:block;width:auto}
+@keyframes svc{to{transform:translateX(-50%)}}
+@media (max-width:640px){.svc__title span{padding:0 10px;font-size:16px}.svc__title{padding:0 12px}}
+@media (prefers-reduced-motion:reduce){.svc__track{animation:none;width:auto;justify-content:center}.svc__set{flex-wrap:wrap;justify-content:center;height:auto;padding:0 16px;gap:24px 40px}.svc__set[aria-hidden],.svc__ring{display:none}.svc__view{-webkit-mask:none;mask:none}}
