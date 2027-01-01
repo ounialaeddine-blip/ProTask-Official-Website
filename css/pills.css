@@ -15,8 +15,8 @@
 .pill-new:hover .tiles b,.pill-new:focus .tiles b{width:44px;margin-left:10px;opacity:1}
 .pill-trust{padding:6px 24px 6px 8px;gap:14px;font-size:17px;color:var(--grey);margin-bottom:24px}
 .pill-trust b{color:var(--ink)}
-.faces{display:flex}
-.faces img{width:40px;height:40px;border-radius:50%;border:2px solid #fff;object-fit:cover}
-.faces img+img{margin-left:-14px}
+.trust-faces{display:flex}
+.trust-faces img{width:40px;height:40px;border-radius:50%;border:2px solid #fff;object-fit:cover}
+.trust-faces img+img{margin-left:-14px}
 @media(max-width:520px){.pill-new:hover .tiles i,.pill-new:focus .tiles i{margin-left:-20px}.pill-new:hover .tiles b,.pill-new:focus .tiles b{width:0;margin:0;opacity:0}}
 @media(prefers-reduced-motion:reduce){.tiles i,.tiles b{transition:none}}
