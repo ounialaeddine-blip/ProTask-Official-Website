@@ -638,3 +638,7 @@ section[id]{scroll-margin-top:96px}
 }
 @media (max-width:520px){.faq summary{font-size:16px;padding:16px}.faq details p{padding:0 16px 16px}.int__list li{padding:12px}}
 @media (prefers-reduced-motion:reduce){.step,.faq summary::after,.stage__map,.hot i{transition:none}.stage__map{transform:none!important}.stage-cursor{display:none}}
+
+/* legal text highlights */
+.legal__content mark{background:#fff1a8;color:inherit;padding:0 2px;border-radius:3px}
+.legal__content u{text-underline-offset:3px}
