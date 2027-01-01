@@ -135,6 +135,7 @@ function ptMain() {
       it('users', 'Teams', { act: 'teams' }) +
       it('reports', 'Reports', { href: 'reports.html', on: /^reports/.test(ctx.page) }) +
       '<div class="rail-sp"></div>' +
+      it('apps', 'Apps', { act: 'apps' }) +
       it('userplus', 'Invite', { act: 'invite' }) +
       it('settings', 'Settings', { href: 'settings.html', on: ctx.page === 'settings' }) +
       '<button class="rail-me" type="button" data-act="profile" data-pop aria-haspopup="menu" aria-label="Your account">' + avatar(DATA.me, 38) + '<i class="st online"></i></button>';
@@ -206,7 +207,13 @@ function ptMain() {
     bindSearch();
   }
   function collapsed() { try { return localStorage.getItem(KEY_COL) === '1'; } catch (e) { return false; } }
-  function renderSidebar() { $('#rail').innerHTML = railHTML(); $('#panel').innerHTML = panelHTML(); var d = $('#bell-dot'); if (d) d.hidden = !unreadCount(); }
+  /* Phones hide the rail, so the side menu also gets an "Apps" entry. */
+  function addAppsLink() {
+    var m = $('#panel .pn-m'), s = $('#panel .pn-scroll');
+    if (!m && s) { s.insertAdjacentHTML('afterbegin', '<div class="pn-m"></div>'); m = s.firstChild; }
+    if (m) m.insertAdjacentHTML('beforeend', '<button class="pn-i pn-apps" type="button" data-act="apps">' + icon('apps', 18) + '<span class="pn-l">Apps</span></button>');
+  }
+  function renderSidebar() { $('#rail').innerHTML = railHTML(); $('#panel').innerHTML = panelHTML(); addAppsLink(); var d = $('#bell-dot'); if (d) d.hidden = !unreadCount(); }
 
   function bindSearch() {
     var q = $('#q'), box = $('#results');
@@ -3533,6 +3540,7 @@ function ptMain() {
     page: function () { return pageEl; },
     root: function () { return root; },
     me: function () { return DATA.me; },
+    connected: function (k) { return wzOn(k); },
     stack: stack, channelTabs: channelTabs,
     postMessage: function (cid, text) {
       (cs.added[cid] = cs.added[cid] || []).push({ id: 'u' + Date.now(), who: DATA.me, ts: Date.now(), text: text });

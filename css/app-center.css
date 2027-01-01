@@ -1,0 +1,37 @@
+/* App Center window. Reuses the shell's .modal, .btn and colour variables. */
+.modal.modal--apps{width:min(1040px,calc(100vw - 32px));height:min(720px,calc(100vh - 32px));height:min(720px,calc(100dvh - 32px));padding:0;overflow:hidden}
+.modal.modal--apps.is-open{display:flex;flex-direction:column}
+.modal.modal--apps h2{padding-block-start:22px;padding-inline:24px 64px;font-size:22px}
+.modal.modal--apps p.lead{margin:0;padding:0 24px 16px;border-block-end:1px solid var(--line)}
+.ac-x{position:absolute;inset-block-start:18px;inset-inline-end:18px;display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);cursor:pointer}
+.ac-body{flex:1;min-height:0;display:grid;grid-template-columns:232px minmax(0,1fr)}
+.ac-nav{overflow:auto;padding:14px 12px;border-inline-end:1px solid var(--line)}
+.ac-cat{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 12px;border:0;border-radius:11px;background:none;color:var(--ink);font:500 14px var(--font-text);text-align:start;cursor:pointer}
+.ac-cat:hover{background:var(--mist)}
+.ac-cat[aria-current]{background:#efecfe;color:#4b2fd6;font-weight:600}
+.ac-list{overflow:auto;padding:4px 24px 20px}
+.ac-sec h3{margin:18px 0 10px;font:700 16px var(--font-title);letter-spacing:-.2px}
+.ac-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.ac-app{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--line);border-radius:14px}
+.ac-app:hover{box-shadow:0 10px 24px -18px rgba(11,37,69,.5)}
+.ac-logo{flex:none;display:grid;place-items:center;width:48px;height:48px;border:1px solid var(--line);border-radius:12px}
+.ac-logo img{object-fit:contain}
+.ac-info{flex:1;min-width:0}
+.ac-info h4{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;font:600 14.5px var(--font-text)}
+.ac-info p{margin:3px 0 0;color:var(--grey);font-size:13px;line-height:1.4}
+.ac-on{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:99px;background:#e3f4e9;color:#056b2d;font:600 11px var(--font-text)}
+.ac-app .btn{flex:none;min-width:84px;justify-content:center}
+.ac-soon{flex:none;min-width:84px;color:var(--grey);font-size:12.5px;text-align:center}
+.ac-note{margin:20px 0 0;color:var(--grey);font-size:12.5px}
+@media (max-width:820px){
+  .modal.modal--apps{width:100vw;height:100vh;height:100dvh;border-radius:0}
+  .ac-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .ac-nav{display:flex;gap:6px;padding:10px 12px;border-inline-end:0;border-block-end:1px solid var(--line)}
+  .ac-cat{flex:none;width:auto;border:1px solid var(--line);white-space:nowrap}
+  .ac-list{padding:0 14px 20px}
+  .ac-grid{grid-template-columns:minmax(0,1fr)}
+}
+.app .pn-apps{width:100%;border:0;background:none;font:inherit;text-align:start;cursor:pointer}
+/* The rail has one more entry now: tighten it on laptop-height screens so the avatar stays visible. */
+@media (max-height:960px){.app .rail-i{padding:2px 0;gap:1px}.app .rail-ic{height:32px}.rail-sp{min-height:4px}}
+@media (max-height:780px){.app .rail{overflow-y:auto;scrollbar-width:none}.app .rail>*{flex:none}.app .rail-i{padding:1px 0}.app .rail-ic{height:26px}}
