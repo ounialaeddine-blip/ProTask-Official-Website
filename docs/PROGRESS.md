@@ -88,3 +88,8 @@ Done: project member lists, channel members, assignee lists (New task, board fil
 Tested: 91 of 92 pass with TZ=UTC (known offline test fails); two projects in Chromium at 1400 px and 360 px.
 Open: private channels are visible to every member of the project; DMs, Planner and Reports-wide lists still cover everyone you share a project with; old assignments to non-members are left as they are; two due-date tests can fail just after local midnight.
 Next: deploy (hosted PostgreSQL), Google login, domain and email.
+
+## App Center, step 1 (2027-01-01)
+Done: "Apps" entry in the left bar (and in the side menu on phones) opens an App Center window with categories and app cards. Add / Manage open the existing connection steps. New files: js/app-center.js, css/app-center.css.
+Next: step 2 search and All / Connected / Not connected tabs; step 3 ProTask apps section and polish.
+Open: Google Calendar, Slack, Teams, GitHub and Figma are "Coming soon"; connections are saved in the browser only; Google Drive shows as added on brand-new accounts (old default in js/app.js); text is English only.
