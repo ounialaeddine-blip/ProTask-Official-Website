@@ -13,6 +13,7 @@
 
 <!-- All the styling lives in this one file -->
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/widgets.css">
 </head>
 
 <body>
@@ -253,7 +254,16 @@
   </section>
 
   <!-- ============ 4. AI ASSISTANT ============ -->
-  <section class="section" id="ai" aria-labelledby="ai-title">
+  <section class="section" id="workspace" aria-labelledby="ws-title"><div class="container">
+<div class="section__head"><h2 id="ws-title">Your project, arranged your way</h2><p>Drag the cards to build the view you want. All figures are sample data.</p></div>
+<div class="wg">
+<article class="w w4" tabindex="0"><h3>Team activity, last 52 weeks</h3><b><span data-total></span> <small>tasks finished, about <span data-week></span> a week</small></b><div class="heat" role="img" aria-label="Sample activity grid, 52 weeks"></div><p>Darker squares mean more tasks finished that day</p></article>
+<article class="w " tabindex="0"><h3>Sprint progress</h3><b>17<small> of 25 tasks</small></b><div class="bar"><span></span></div><p>68% done, 8 to go</p></article>
+<article class="w " tabindex="0"><h3>Due today</h3><b>4<small> tasks</small></b><p>1 before 18:00, 3 by midnight</p></article>
+<article class="w " tabindex="0"><h3>Next milestone</h3><b>6<small> days left</small></b><p>Prototype review</p></article>
+<article class="w " tabindex="0"><h3>Finished this week</h3><b>12<small> tasks</small></b><p><span class="up">3 more</span> than last week</p></article>
+</div></div></section>
+<section class="section" id="ai" aria-labelledby="ai-title">
     <div class="container ai__grid">
 
       <div class="ai__text">
@@ -550,5 +560,6 @@
 <script src="js/nav.js"></script>
 <script src="js/main.js"></script>
 <script src="js/integrations.js"></script>
+<script src="js/widgets.js"></script>
 </body>
 </html>
