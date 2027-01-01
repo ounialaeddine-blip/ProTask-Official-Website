@@ -49,7 +49,9 @@
     var list = CATS.map(function (c) {
       return '<section class="ac-sec" id="ac-' + c.id + '" aria-labelledby="ac-h-' + c.id + '"><h3 id="ac-h-' + c.id + '" tabindex="-1">' + c.name + '</h3><ul class="ac-grid">' + c.apps.map(card).join('') + '</ul></section>';
     }).join('');
-    var m = PT.modalShell('m-apps', 'App Center', 'Add the tools your team already uses.',
+    var m = PT.modalShell('m-apps', '<span class="ac-mark" aria-hidden="true">' + ['drive', 'figma', 'github', 'slack'].map(function (l) {
+      return '<img src="icons/brands/' + l + '.svg" width="16" height="16" alt="">';
+    }).join('') + '</span>App Center', 'Add the tools your team already uses.',
       '<button type="button" class="ac-x" aria-label="Close App Center">' + PT.icon('close', 18) + '</button>' +
       '<div class="ac-body"><nav class="ac-nav" aria-label="App categories">' + nav + '</nav><div class="ac-list">' + list +
       '<p class="ac-note">Demo: added apps are saved in this browser only. No real account is linked yet.</p></div></div>');

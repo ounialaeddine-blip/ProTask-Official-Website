@@ -1,7 +1,9 @@
 /* App Center window. Reuses the shell's .modal, .btn and colour variables. */
 .modal.modal--apps{width:min(1040px,calc(100vw - 32px));height:min(720px,calc(100vh - 32px));height:min(720px,calc(100dvh - 32px));padding:0;overflow:hidden}
 .modal.modal--apps.is-open{display:flex;flex-direction:column}
-.modal.modal--apps h2{padding-block-start:22px;padding-inline:24px 64px;font-size:22px}
+.modal.modal--apps h2{display:flex;align-items:center;gap:12px;padding-block-start:20px;padding-inline:24px 64px;font-size:22px}
+.ac-mark{flex:none;display:grid;grid-template-columns:repeat(2,16px);place-content:center;gap:3px;width:46px;height:46px;border:1px solid var(--line);border-radius:13px;background:#fff;box-shadow:0 6px 14px -10px rgba(11,37,69,.45)}
+.ac-mark img{object-fit:contain}
 .modal.modal--apps p.lead{margin:0;padding:0 24px 16px;border-block-end:1px solid var(--line)}
 .ac-x{position:absolute;inset-block-start:18px;inset-inline-end:18px;display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);cursor:pointer}
 .ac-body{flex:1;min-height:0;display:grid;grid-template-columns:232px minmax(0,1fr)}
