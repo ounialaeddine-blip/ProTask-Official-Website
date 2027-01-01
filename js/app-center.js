@@ -41,6 +41,8 @@
 
   function open() {
     var PT = window.PT; if (!PT) return;
+    /* Opened from the "More" menu: give focus back to that button when the window closes. */
+    var more = document.querySelector('.rail-more'); if (more && document.activeElement && document.activeElement.closest('.pop')) more.focus();
     PT.closePop();
     var shell = document.querySelector('.shell'); if (shell) shell.classList.remove('is-open'); /* close the phone menu */
     var nav = CATS.map(function (c, i) {

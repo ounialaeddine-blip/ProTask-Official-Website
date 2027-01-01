@@ -93,3 +93,8 @@ Next: deploy (hosted PostgreSQL), Google login, domain and email.
 Done: "Apps" entry in the left bar (and in the side menu on phones) opens an App Center window with categories and app cards. Add / Manage open the existing connection steps. New files: js/app-center.js, css/app-center.css.
 Next: step 2 search and All / Connected / Not connected tabs; step 3 ProTask apps section and polish.
 Open: Google Calendar, Slack, Teams, GitHub and Figma are "Coming soon"; connections are saved in the browser only; Google Drive shows as added on brand-new accounts (old default in js/app.js); text is English only.
+
+## Sidebar refresh (2027-01-01)
+Done: shorter left bar in flat navy; "More" opens App Center, Teams, Boards and Reports.
+Tested: Chromium at 900 and 680 px height, and 360 px wide.
+Open: not checked in Firefox or Safari.
