@@ -128,6 +128,7 @@ function ptMain() {
       it('home', 'Home', { href: 'dashboard.html', on: ctx.page === 'home' }) +
       it('tasks', 'My tasks', { href: 'board.html?p=all&mine=1', on: !!ctx.mine }) +
       it('calendar', 'Planner', { href: 'planner.html', on: ctx.page === 'planner' }) +
+      it('ai', 'Orvo', { href: 'orvo.html', on: ctx.page === 'orvo' }) +
       it('inbox', 'Inbox', { act: 'inbox', dot: unread > 0 }) +
       it('chat', 'Chat', { href: 'chat.html', on: ctx.page === 'chat' || ctx.page === 'channel' || /^(schedule|join)-call$/.test(ctx.page), dot: chatUnread() > 0 }) +
       it('folder', 'Files', { href: 'files.html', on: /^(files|connections|connect|upload)$/.test(ctx.page) }) +
@@ -148,6 +149,7 @@ function ptMain() {
   }
   function panelHTML() {
     if (needsProject()) return '<div class="pn-head"><h2>ProTask</h2></div><div class="pn-scroll"><div class="pn-m"><a class="pn-i" href="dashboard.html">' + icon('home', 18) + '<span class="pn-l">Home</span></a></div></div>';
+    if (ctx.page === 'orvo') return window.PTORVO.panel();
     if (ctx.page === 'planner') return plannerPanelHTML();
     if (ctx.page === 'settings') return settingsPanelHTML();
     if (/^(files|connections|connect|upload)$/.test(ctx.page)) return filesPanelHTML();
@@ -167,7 +169,7 @@ function ptMain() {
     var h = '<div class="pn-head"><h2>' + esc(title) + '</h2><button class="btn btn--dark" type="button" data-act="newtask">' + icon('plus', 16) + 'Create</button></div>' +
       '<div class="pn-scroll">' +
       '<div class="pn-m">' + row('home', 'Home', { href: 'dashboard.html', on: ctx.page === 'home' }) + row('calendar', 'Planner', { href: 'planner.html' }) + row('folder', 'Files', { href: 'files.html' }) + row('reports', 'Reports', { act: 'toast', msg: 'Reports are planned after the dashboards.' }) + '</div>' +
-      row('ai', 'Ask ProTask AI', { act: 'toast', msg: 'The AI box is on your Home dashboard (preview).' }) +
+      row('ai', 'Ask Orvo', { href: 'orvo.html' }) +
       row('inbox', 'Inbox', { act: 'inbox', badge: unread || '' }) +
       row('tasks', 'My tasks', { href: 'board.html?p=all&mine=1', on: !!ctx.mine }) +
       row('chat', 'Chat', { href: 'chat.html', on: ctx.page === 'chat', badge: chatUnread() || '' }) +
@@ -3487,7 +3489,7 @@ function ptMain() {
     renderSidebar();
     pageEl.className = 'page';
     if (needsProject()) { renderNoProject(); return; }
-    if (ctx.page === 'home') renderHome(); else if (ctx.page === 'project') renderProject(); else if (ctx.page === 'chat') renderChat(); else if (ctx.page === 'channel') renderChannel(); else if (ctx.page === 'schedule-call') { pageEl.className = 'page page--call'; window.PTCALL.render(); } else if (ctx.page === 'join-call') { pageEl.className = 'page page--call'; window.PTPRE.render(); } else if (ctx.page === 'planner') renderPlanner(); else if (ctx.page === 'files') renderFiles(); else if (ctx.page === 'connections') renderConn(); else if (ctx.page === 'connect') renderConnect(); else if (ctx.page === 'upload') renderUpload(); else if (ctx.page === 'reports') renderReports(); else if (ctx.page === 'reports-member') renderRMember(); else if (ctx.page === 'reports-sprint') renderSprint(); else if (ctx.page === 'reports-milestones') renderMilestones(); else if (ctx.page === 'reports-activity') renderActivity(); else if (ctx.page === 'reports-export') renderExport(); else if (ctx.page === 'settings') renderSettings(); else if (ctx.page === 'waiting') window.PTWR.render(); else if (ctx.page === 'join-failed') window.PTCall.failed(); else if (ctx.page === 'call-summary') window.PTSummary.render(); else if (ctx.page === 'live-call') window.PTLive.render();
+    if (ctx.page === 'orvo') window.PTORVO.render(); else if (ctx.page === 'home') renderHome(); else if (ctx.page === 'project') renderProject(); else if (ctx.page === 'chat') renderChat(); else if (ctx.page === 'channel') renderChannel(); else if (ctx.page === 'schedule-call') { pageEl.className = 'page page--call'; window.PTCALL.render(); } else if (ctx.page === 'join-call') { pageEl.className = 'page page--call'; window.PTPRE.render(); } else if (ctx.page === 'planner') renderPlanner(); else if (ctx.page === 'files') renderFiles(); else if (ctx.page === 'connections') renderConn(); else if (ctx.page === 'connect') renderConnect(); else if (ctx.page === 'upload') renderUpload(); else if (ctx.page === 'reports') renderReports(); else if (ctx.page === 'reports-member') renderRMember(); else if (ctx.page === 'reports-sprint') renderSprint(); else if (ctx.page === 'reports-milestones') renderMilestones(); else if (ctx.page === 'reports-activity') renderActivity(); else if (ctx.page === 'reports-export') renderExport(); else if (ctx.page === 'settings') renderSettings(); else if (ctx.page === 'waiting') window.PTWR.render(); else if (ctx.page === 'join-failed') window.PTCall.failed(); else if (ctx.page === 'call-summary') window.PTSummary.render(); else if (ctx.page === 'live-call') window.PTLive.render();
     else if (ctx.page === 'whiteboard') { pageEl.className = 'page page--wb'; window.PTWB.render(); } else if (ctx.page === 'taskmap') { pageEl.className = 'page page--wb'; window.PTTM.render(); } else renderBoard();
   }
   function start() {
@@ -3500,6 +3502,7 @@ function ptMain() {
     if (ctx.page === 'project') document.title = (P(ctx.p) || {}).name + ' · ProTask';
     else if (ctx.page === 'channel') document.title = '#' + (chanById(ctx.c) || {}).name + ' · ProTask';
     else if (ctx.page === 'chat') document.title = 'Chat · ProTask';
+    else if (ctx.page === 'orvo') document.title = 'Orvo · ProTask';
     else if (ctx.page === 'schedule-call') document.title = 'Schedule a call · ProTask';
     else if (ctx.page === 'join-call') document.title = 'Ready to join · ProTask';
     else if (ctx.page === 'planner') document.title = 'Planner · ProTask';
