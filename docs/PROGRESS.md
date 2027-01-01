@@ -93,3 +93,8 @@ Next: deploy (hosted PostgreSQL), Google login, domain and email.
 Done: "Apps" entry in the left bar (and in the side menu on phones) opens an App Center window with categories and app cards. Add / Manage open the existing connection steps. New files: js/app-center.js, css/app-center.css.
 Next: step 2 search and All / Connected / Not connected tabs; step 3 ProTask apps section and polish.
 Open: Google Calendar, Slack, Teams, GitHub and Figma are "Coming soon"; connections are saved in the browser only; Google Drive shows as added on brand-new accounts (old default in js/app.js); text is English only.
+
+## Orvo assistant page (2027-01-01)
+Done: orvo.html, js/orvo.js, css/orvo.css; "Orvo" entry in the left bar. Weekly summary, overdue, workload, and notes to tasks with review before saving.
+Simulated: fixed rules, no AI model connected.
+Next: add the pet in images/orvo/ (see its README); then a server route for a real model (CdC AI section).
