@@ -38,7 +38,6 @@
         { t: 'Integrations',        href: null }
       ]}
     ], features: [
-      { tag: 'AI', t: 'AI assistant', d: 'Summaries, health score and risk alerts', icon: 'sparkle', href: H('#ai') },
       { t: 'Project health score', d: 'Know what is on track at a glance', icon: 'health-score', href: null }
     ]},
 
@@ -66,8 +65,6 @@
       { tag: 'ENISo', t: 'Meet the team', d: 'The students building ProTask', icon: 'members', href: 'team.html' },
       { t: 'For universities', d: 'Supervise many student teams', icon: 'roles', href: null }
     ]},
-
-    { label: 'AI assistant', href: H('#ai') },
 
     { label: 'Resources', cols: [
       { title: 'Learn', items: [

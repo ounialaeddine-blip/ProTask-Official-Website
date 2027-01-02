@@ -1,5 +1,9 @@
 # Progress Report
 
+## Landing page: tidy-up (2027-01-02)
+Done: one title style with the colour wave (css/landing-titles.css); AI section and its links removed (copy in design/ai-section.html); testimonials merged into one section before pricing (3-column wall removed, still in Git history).
+Open: placeholder quotes, numbers and "Trusted by 50+" need real data or removal; FAQ says file links work today but pricing says "Soon".
+
 ## Done
 - Backend: 12 routers mounted again (auth, projects, tasks, inbox, notifications, metrics, chat, planner, bootstrap, files, settings, reports, invitations). They had been unmounted by mistake.
 - Dashboard crash fixed. Causes: a syntax error in `js/api.js`, a call to `reloadStores()` that does not exist, and a `start()` in `js/app.js` that no longer drew the page.
