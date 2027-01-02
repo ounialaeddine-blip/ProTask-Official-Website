@@ -122,7 +122,7 @@ function ptMain() {
     var it = function (ic, label, o) {
       o = o || {};
       var tag = o.href ? 'a href="' + o.href + '"' : 'button type="button"';
-      return '<' + tag + ' class="rail-i ' + (o.on ? 'is-active' : '') + '" ' + (o.act ? 'data-act="' + o.act + '"' : '') + ' ' + (o.msg ? 'data-msg="' + o.msg + '"' : '') + ' title="' + label + '"><span class="rail-ic">' + icon(ic, 22) + (o.dot ? '<i class="rail-dot"></i>' : '') + '</span><span>' + label + '</span></' + (o.href ? 'a' : 'button') + '>';
+      return '<' + tag + ' class="rail-i ' + (o.cls ? o.cls + ' ' : '') + (o.on ? 'is-active' : '') + '" ' + (o.act ? 'data-act="' + o.act + '"' : '') + ' ' + (o.msg ? 'data-msg="' + o.msg + '"' : '') + ' title="' + label + '"><span class="rail-ic">' + icon(ic, 22) + (o.dot ? '<i class="rail-dot"></i>' : '') + '</span><span>' + label + '</span></' + (o.href ? 'a' : 'button') + '>';
     };
     return '<a class="rail-logo" href="index.html" aria-label="ProTask home"><img src="' + LOGO + '" alt=""></a>' +
       it('home', 'Home', { href: 'dashboard.html', on: ctx.page === 'home' }) +
@@ -131,11 +131,8 @@ function ptMain() {
       it('inbox', 'Inbox', { act: 'inbox', dot: unread > 0 }) +
       it('chat', 'Chat', { href: 'chat.html', on: ctx.page === 'chat' || ctx.page === 'channel' || /^(schedule|join)-call$/.test(ctx.page), dot: chatUnread() > 0 }) +
       it('folder', 'Files', { href: 'files.html', on: /^(files|connections|connect|upload)$/.test(ctx.page) }) +
-      it('whiteboard', 'Boards', { href: 'whiteboard.html', on: ctx.page === 'whiteboard' || ctx.page === 'taskmap' }) +
-      it('users', 'Teams', { act: 'teams' }) +
-      it('reports', 'Reports', { href: 'reports.html', on: /^reports/.test(ctx.page) }) +
+      '<button type="button" class="rail-i rail-more ' + (/^(whiteboard|taskmap|reports)/.test(ctx.page) ? 'is-active' : '') + '" data-act="more" data-pop aria-haspopup="menu" title="More"><span class="rail-ic">' + icon('apps', 22) + '</span><span>More</span></button>' +
       '<div class="rail-sp"></div>' +
-      it('apps', 'Apps', { act: 'apps' }) +
       it('userplus', 'Invite', { act: 'invite' }) +
       it('settings', 'Settings', { href: 'settings.html', on: ctx.page === 'settings' }) +
       '<button class="rail-me" type="button" data-act="profile" data-pop aria-haspopup="menu" aria-label="Your account">' + avatar(DATA.me, 38) + '<i class="st online"></i></button>';
@@ -389,6 +386,27 @@ function ptMain() {
       '<a href="settings.html?s=security">' + icon('settings', 18) + 'Account settings</a><hr>' +
       '<a href="login.html">' + icon('logout', 18) + 'Log out</a>', { up: true });
   }
+  /* Secondary places live under "More" so the rail stays short. */
+  function morePop(a) {
+    var tile = function (ic, title, o) {
+      var inner = icon(ic, 22) + '<span>' + title + '</span>';
+      return o.href ? '<a role="menuitem" href="' + o.href + '"' + (o.on ? ' aria-current="page"' : '') + '>' + inner + '</a>' : '<button role="menuitem" type="button" data-act="' + o.act + '">' + inner + '</button>';
+    };
+    var p = openPop(a, '<div class="cap">More</div><div class="mm-grid">' +
+      tile('apps', 'App Center', { act: 'apps' }) +
+      tile('users', 'Teams', { act: 'teams' }) +
+      tile('whiteboard', 'Boards', { href: 'whiteboard.html', on: /^(whiteboard|taskmap)$/.test(ctx.page) }) +
+      tile('reports', 'Reports', { href: 'reports.html', on: /^reports/.test(ctx.page) }) + '</div>');
+    p.classList.add('pop--more'); p.setAttribute('aria-label', 'More');
+    var r = a.getBoundingClientRect();
+    p.style.left = r.right + 14 + scrollX + 'px';
+    p.style.top = Math.max(8, Math.min(r.top - 40, innerHeight - p.offsetHeight - 8)) + scrollY + 'px';
+    p.addEventListener('keydown', function (e) {
+      var items = $$('[role=menuitem]', p), i = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); closePop(); a.focus(); }
+    });
+  }
   function wsPop(a) {
     openPop(a, '<div class="cap">Workspaces</div><button type="button" data-act="close-pop"><b style="display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:#6647f0;color:#fff;font-size:12px">' + esc(DATA.workspace.initial) + '</b>' + esc(DATA.workspace.name) + '<span style="margin-left:auto">' + icon('check', 16) + '</span></button><hr>' +
       '<button type="button" data-act="toast" data-msg="Multiple workspaces come with the backend.">' + icon('plus', 18) + 'Create workspace</button>');
@@ -410,11 +428,12 @@ function ptMain() {
     else if (act === 'close') closeOverlay();
     else if (act === 'close-pop') closePop();
     else if (act === 'profile') { a.setAttribute('data-pop', ''); profilePop(a); }
+    else if (act === 'more') { morePop(a); }
     else if (act === 'ws') { a.setAttribute('data-pop', ''); wsPop(a); }
     else if (act === 'menu') { shell.classList.toggle('is-open'); }
     else if (act === 'goto') location.href = a.getAttribute('data-href');
     else if (act === 'toggle-panel') { shell.classList.toggle('is-collapsed'); try { localStorage.setItem(KEY_COL, shell.classList.contains('is-collapsed') ? '1' : '0'); } catch (x) {} }
-    else if (act === 'teams') { shell.classList.remove('is-collapsed'); shell.classList.add('is-open'); var tt = $('#pn-teams'); if (tt) tt.scrollIntoView({ block: 'center' }); }
+    else if (act === 'teams') { closePop(); shell.classList.remove('is-collapsed'); shell.classList.add('is-open'); var tt = $('#pn-teams'); if (tt) tt.scrollIntoView({ block: 'center' }); }
   });
   document.addEventListener('click', function (e) { if (e.target.id === 'scrim') closeOverlay(); });
 
@@ -3301,21 +3320,27 @@ function ptMain() {
   applyPrefs();
   function prTz() { var tz = '', off = -new Date().getTimezoneOffset(), a = Math.abs(off); try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { } return 'UTC' + (off < 0 ? '-' : '+') + ('0' + Math.floor(a / 60)).slice(-2) + ':' + ('0' + a % 60).slice(-2) + (tz && tz.indexOf('Etc/') !== 0 ? ' · ' + tz.split('/').pop().replace(/_/g, ' ') : ''); }
   function prSeg(name, map, cur, label) { return '<div class="pr-seg" role="radiogroup" aria-label="' + label + '">' + Object.keys(map).map(function (k) { return '<label><input type="radio" class="sr-only" name="' + name + '" value="' + k + '"' + (k === cur ? ' checked' : '') + '><span>' + (k === cur ? icon('check', 14) : '') + map[k] + '</span></label>'; }).join('') + '</div>'; }
+  // Previews only: dark mode is not built yet, so ProTask stays light.
+  function prThemes() {
+    var ui = function (c) { return '<span class="pr-ui pr-ui--' + c + '"><span class="pr-ui-rail"><i></i><i></i><i></i></span><span class="pr-ui-page"><i></i><i></i><i></i></span></span>'; };
+    var card = function (label, art, on) { return '<li class="pr-th' + (on ? ' is-on' : '') + '"' + (on ? ' aria-current="true"' : '') + '><span class="pr-th-art" aria-hidden="true">' + art + '</span><span class="pr-th-name">' + (on ? icon('check', 14) : '') + label + '</span><small>' + (on ? 'Current theme' : 'Coming soon') + '</small></li>'; };
+    return '<ul class="pr-themes" aria-label="Theme">' + card('Light', ui('light'), true) + card('Dark', ui('dark'), false) + card('Auto', ui('light') + ui('dark'), false) + '</ul>';
+  }
   function prHint(id, on, txt) { return '<p class="pr-hint" id="' + id + '"' + (on ? '' : ' hidden') + '>' + txt + '</p>'; }
   function renderPrefs() {
     var p = sv.pr, d = p.days;
     pageEl.innerHTML = '<div class="st-top"><span class="st-pill">Preferences</span><h1>Preferences</h1><p>Set up ProTask the way you work.</p></div>' +
-      '<section class="st-card pr-card" aria-labelledby="pr-h1"><h2 id="pr-h1">Language</h2><div class="pr-line">' + prSeg('lang', PRL, p.lang, 'Interface language') + '<div class="pr-tz"><span>Time zone</span><b>' + esc(prTz()) + '</b></div></div>' + prHint('pr-hl', p.lang !== 'en', 'French is saved. The interface stays in English until the translation is added.') + '</section>' +
-      '<section class="st-card pr-card" aria-labelledby="pr-h2"><h2 id="pr-h2">Appearance</h2>' + prSeg('theme', PRT, p.theme, 'Theme') + prHint('pr-ht', p.theme !== 'light', 'Dark theme is saved. ProTask uses the light theme until dark mode is added.') +
+      '<section class="st-card sc-card pr-card" aria-labelledby="pr-h1"><h2 id="pr-h1">Language</h2><div class="pr-line">' + prSeg('lang', PRL, p.lang, 'Interface language') + '<div class="pr-tz"><span>Time zone</span><b>' + esc(prTz()) + '</b></div></div>' + prHint('pr-hl', p.lang !== 'en', 'French is saved. The interface stays in English until the translation is added.') + '</section>' +
+      '<section class="st-card sc-card pr-card" aria-labelledby="pr-h2"><h2 id="pr-h2">Appearance</h2>' + prThemes() +
       '<h3 class="pr-h3" id="pr-ac">Accent colour</h3><div class="pr-sw" role="radiogroup" aria-labelledby="pr-ac">' + Object.keys(ACC).map(function (k) { return '<label><input type="radio" class="sr-only" name="accent" value="' + k + '"' + (k === p.accent ? ' checked' : '') + '><span style="background:' + ACC[k][1] + '" title="' + ACC[k][0] + '"><em class="sr-only">' + ACC[k][0] + '</em>' + (k === p.accent ? icon('check', 16) : '') + '</span></label>'; }).join('') + '</div></section>' +
-      '<section class="st-card pr-card" aria-labelledby="pr-h3"><h2 id="pr-h3">Calendar</h2><div class="pr-line"><div><span class="pr-l" id="pr-wk">Week starts on</span>' + prSeg('wk', PRW, p.wk, 'Week starts on') + '</div><div class="pr-hrs"><span class="pr-l">Working hours</span><div><label class="sr-only" for="pr-from">From</label><input type="time" id="pr-from" step="1800" value="' + p.from + '"><span aria-hidden="true">to</span><label class="sr-only" for="pr-to">To</label><input type="time" id="pr-to" step="1800" value="' + p.to + '"></div></div></div><p class="msg-e" id="pr-e" role="alert"></p>' +
+      '<section class="st-card sc-card pr-card" aria-labelledby="pr-h3"><h2 id="pr-h3">Calendar</h2><div class="pr-line"><div><span class="pr-l" id="pr-wk">Week starts on</span>' + prSeg('wk', PRW, p.wk, 'Week starts on') + '</div><div class="pr-hrs"><span class="pr-l">Working hours</span><div><label class="sr-only" for="pr-from">From</label><input type="time" id="pr-from" step="1800" value="' + p.from + '"><span aria-hidden="true">to</span><label class="sr-only" for="pr-to">To</label><input type="time" id="pr-to" step="1800" value="' + p.to + '"></div></div></div><p class="msg-e" id="pr-e" role="alert"></p>' +
       '<h3 class="pr-h3" id="pr-wd">Working days</h3><div class="pr-days" role="group" aria-labelledby="pr-wd">' + PRD.map(function (n, i) { return '<label><input type="checkbox" class="sr-only" name="day" value="' + i + '"' + (d[i] ? ' checked' : '') + '><span title="' + n + '"><em class="sr-only">' + n + '</em><i aria-hidden="true">' + n[0] + '</i></span></label>'; }).join('') + '</div></section>' +
-      '<section class="st-card pr-card" aria-labelledby="pr-h4"><h2 id="pr-h4">Display</h2><ul class="nt-list"><li class="nt-row"><div><b>Compact lists</b><small>Tighter spacing on task cards and lists</small></div><button type="button" class="tgl' + (p.dense ? ' is-on' : '') + '" role="switch" aria-checked="' + p.dense + '" aria-label="Compact lists" data-pr="dense"><i></i></button></li><li class="nt-row"><div><b>Show task IDs</b><small>Show a short ID such as PT-12 on task cards</small></div><button type="button" class="tgl' + (p.ids ? ' is-on' : '') + '" role="switch" aria-checked="' + p.ids + '" aria-label="Show task IDs" data-pr="ids"><i></i></button></li></ul></section><p class="sr-only" id="nt-live" role="status" aria-live="polite"></p>';
+      '<section class="st-card sc-card pr-card" aria-labelledby="pr-h4"><h2 id="pr-h4">Display</h2><ul class="nt-list"><li class="nt-row"><div><b>Compact lists</b><small>Tighter spacing on task cards and lists</small></div><button type="button" class="tgl' + (p.dense ? ' is-on' : '') + '" role="switch" aria-checked="' + p.dense + '" aria-label="Compact lists" data-pr="dense"><i></i></button></li><li class="nt-row"><div><b>Show task IDs</b><small>Show a short ID such as PT-12 on task cards</small></div><button type="button" class="tgl' + (p.ids ? ' is-on' : '') + '" role="switch" aria-checked="' + p.ids + '" aria-label="Show task IDs" data-pr="ids"><i></i></button></li></ul></section><p class="sr-only" id="nt-live" role="status" aria-live="polite"></p>';
   }
   function prSaved() { applyPrefs(); ntSaved(); }
   document.addEventListener('change', function (e) {
     if (ctx.page !== 'settings' || ctx.s !== 'preferences') return; var t = e.target, p = sv.pr;
-    if (t.name === 'lang' || t.name === 'theme' || t.name === 'accent' || t.name === 'wk') { p[t.name] = t.value; var f = t.name; renderPrefs(); prSaved(); var c = $('input[name="' + f + '"]:checked'); if (c) c.focus(); }
+    if (t.name === 'lang' || t.name === 'accent' || t.name === 'wk') { p[t.name] = t.value; var f = t.name; renderPrefs(); prSaved(); var c = $('input[name="' + f + '"]:checked'); if (c) c.focus(); }
     else if (t.name === 'day') { p.days[+t.value] = t.checked ? 1 : 0; prSaved(); }
     else if (t.id === 'pr-from' || t.id === 'pr-to') {
       var a = $('#pr-from').value, b = $('#pr-to').value, er = $('#pr-e');
@@ -3334,9 +3359,9 @@ function ptMain() {
   var PVL = [['Privacy policy', 'privacy.html'], ['Terms of use', 'terms.html'], ['Cookie policy', 'cookies.html'], ['Legal notice', 'legal-notice.html']];
   function renderPrivacy() {
     pageEl.innerHTML = '<div class="st-top"><span class="st-pill">Privacy</span><h1>Privacy &amp; data</h1><p>Your data belongs to you. See, export or remove it at any time.</p></div>' +
-      '<section class="st-card pr-card" aria-labelledby="pv-h1"><h2 id="pv-h1">Your data</h2><ul class="nt-list"><li class="nt-row"><div><b>Export my data</b><small>Download a copy of your profile, projects, tasks, messages and files</small></div><button type="button" class="btn btn--dark" data-pv="export">Request export</button></li></ul><p class="pv-note">In the full version, a download link is emailed to you within 24 hours. For now, a copy of the data stored in this browser is downloaded straight away.</p></section>' +
-      '<section class="st-card pr-card" aria-labelledby="pv-h2"><h2 id="pv-h2">AI and your data</h2><ul class="nt-list"><li class="nt-row"><div><b>Use my content to improve ProTask AI</b><small>Allow anonymised project content to be used to improve our assistant</small></div><button type="button" class="tgl' + (sv.pv.ai ? ' is-on' : '') + '" role="switch" aria-checked="' + sv.pv.ai + '" aria-label="Use my content to improve ProTask AI" data-pv="ai"><i></i></button></li></ul><p class="pv-note">Your personal data is never used to train models.</p></section>' +
-      '<section class="st-card pr-card" aria-labelledby="pv-h3"><h2 id="pv-h3">Legal</h2><ul class="nt-list pv-legal">' + PVL.map(function (l) { return '<li><a href="' + l[1] + '" target="_blank" rel="noopener">' + l[0] + '<span class="sr-only"> (opens in a new tab)</span>' + icon('chevron-right', 16) + '</a></li>'; }).join('') + '</ul></section>' +
+      '<section class="st-card sc-card pr-card" aria-labelledby="pv-h1"><h2 id="pv-h1">Your data</h2><ul class="nt-list"><li class="nt-row"><div><b>Export my data</b><small>Download a copy of your profile, projects, tasks, messages and files</small></div><button type="button" class="btn btn--dark" data-pv="export">Request export</button></li></ul><p class="pv-note">In the full version, a download link is emailed to you within 24 hours. For now, a copy of the data stored in this browser is downloaded straight away.</p></section>' +
+      '<section class="st-card sc-card pr-card" aria-labelledby="pv-h2"><h2 id="pv-h2">AI and your data</h2><ul class="nt-list"><li class="nt-row"><div><b>Use my content to improve ProTask AI</b><small>Allow anonymised project content to be used to improve our assistant</small></div><button type="button" class="tgl' + (sv.pv.ai ? ' is-on' : '') + '" role="switch" aria-checked="' + sv.pv.ai + '" aria-label="Use my content to improve ProTask AI" data-pv="ai"><i></i></button></li></ul><p class="pv-note">Your personal data is never used to train models.</p></section>' +
+      '<section class="st-card sc-card pr-card" aria-labelledby="pv-h3"><h2 id="pv-h3">Legal</h2><ul class="nt-list pv-legal">' + PVL.map(function (l) { return '<li><a href="' + l[1] + '" target="_blank" rel="noopener">' + l[0] + '<span class="sr-only"> (opens in a new tab)</span>' + icon('chevron-right', 16) + '</a></li>'; }).join('') + '</ul></section>' +
       '<section class="st-card sc-card sc-danger" aria-labelledby="pv-h4"><div><h2 id="pv-h4">Delete account</h2><p>Your profile, projects, messages and files will be permanently removed. For your privacy, some data is anonymised instead of deleted, so aggregate statistics stay accurate and cannot be traced back to you.</p><p class="pv-sub">You will be asked to type your password to confirm.</p></div><button type="button" class="btn sc-dbtn" data-pv="delete">Delete my account</button></section><p class="sr-only" id="nt-live" role="status" aria-live="polite"></p>';
   }
   function pvExport() {

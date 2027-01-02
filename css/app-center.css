@@ -34,6 +34,3 @@
   .ac-grid{grid-template-columns:minmax(0,1fr)}
 }
 .app .pn-apps{width:100%;border:0;background:none;font:inherit;text-align:start;cursor:pointer}
-/* The rail has one more entry now: tighten it on laptop-height screens so the avatar stays visible. */
-@media (max-height:960px){.app .rail-i{padding:2px 0;gap:1px}.app .rail-ic{height:32px}.rail-sp{min-height:4px}}
-@media (max-height:780px){.app .rail{overflow-y:auto;scrollbar-width:none}.app .rail>*{flex:none}.app .rail-i{padding:1px 0}.app .rail-ic{height:26px}}
