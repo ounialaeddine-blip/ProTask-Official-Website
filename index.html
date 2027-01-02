@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="css/pills.css">
 <link rel="stylesheet" href="css/services.css">
 <link rel="stylesheet" href="css/pricing.css">
+<link rel="stylesheet" href="css/landing-titles.css">
 </head>
 
 <body>
@@ -60,7 +61,6 @@
     <nav aria-label="Main">
       <ul class="nav__links" id="main-menu">
         <li><a href="#features">Features</a></li>
-        <li><a href="#ai">AI assistant</a></li>
         <li><a href="#integrations">Integrations</a></li>
         <li><a href="#pricing">Pricing</a></li>
         <li><a href="#faq">FAQ</a></li>
@@ -170,8 +170,7 @@
 <!-- ============ 1c. SERVICES USED INSIDE PROTASK ============ -->
 <section class="svc" aria-labelledby="svc-title">
   <div class="svc__card">
-    <div class="svc__ring" aria-hidden="true"><i></i></div>
-    <h2 class="svc__title" id="svc-title"><span><b>Great work travels in good company</b></span></h2>
+    <div class="section__head"><h2 id="svc-title">Great work travels in good company</h2></div>
     <div class="svc__view"><div class="svc__track">
       <ul class="svc__set"><li><img src="images/services/github.svg" style="height:56px" alt="GitHub"></li><li><img src="images/services/microsoft.svg" style="height:28px" alt="Microsoft"></li><li><img src="images/services/openai.svg" style="height:30px" alt="OpenAI"></li><li><img src="images/services/anthropic.svg" style="height:64px" alt="Anthropic"></li><li><img src="images/services/dropbox.svg" style="height:34px" alt="Dropbox"></li><li><img src="images/services/figma.svg" style="height:40px" alt="Figma"></li><li><img src="images/services/slack.svg" style="height:36px" alt="Slack"></li><li><img src="images/services/linear.svg" style="height:36px" alt="Linear"></li><li><img src="images/services/github.svg" style="height:56px" alt="" aria-hidden="true"></li><li><img src="images/services/microsoft.svg" style="height:28px" alt="" aria-hidden="true"></li><li><img src="images/services/openai.svg" style="height:30px" alt="" aria-hidden="true"></li><li><img src="images/services/anthropic.svg" style="height:64px" alt="" aria-hidden="true"></li><li><img src="images/services/dropbox.svg" style="height:34px" alt="" aria-hidden="true"></li><li><img src="images/services/figma.svg" style="height:40px" alt="" aria-hidden="true"></li><li><img src="images/services/slack.svg" style="height:36px" alt="" aria-hidden="true"></li><li><img src="images/services/linear.svg" style="height:36px" alt="" aria-hidden="true"></li></ul>
       <ul class="svc__set" aria-hidden="true"><li><img src="images/services/github.svg" style="height:56px" alt=""></li><li><img src="images/services/microsoft.svg" style="height:28px" alt=""></li><li><img src="images/services/openai.svg" style="height:30px" alt=""></li><li><img src="images/services/anthropic.svg" style="height:64px" alt=""></li><li><img src="images/services/dropbox.svg" style="height:34px" alt=""></li><li><img src="images/services/figma.svg" style="height:40px" alt=""></li><li><img src="images/services/slack.svg" style="height:36px" alt=""></li><li><img src="images/services/linear.svg" style="height:36px" alt=""></li><li><img src="images/services/github.svg" style="height:56px" alt="" aria-hidden="true"></li><li><img src="images/services/microsoft.svg" style="height:28px" alt="" aria-hidden="true"></li><li><img src="images/services/openai.svg" style="height:30px" alt="" aria-hidden="true"></li><li><img src="images/services/anthropic.svg" style="height:64px" alt="" aria-hidden="true"></li><li><img src="images/services/dropbox.svg" style="height:34px" alt="" aria-hidden="true"></li><li><img src="images/services/figma.svg" style="height:40px" alt="" aria-hidden="true"></li><li><img src="images/services/slack.svg" style="height:36px" alt="" aria-hidden="true"></li><li><img src="images/services/linear.svg" style="height:36px" alt="" aria-hidden="true"></li></ul>
@@ -179,7 +178,7 @@
   </div>
 </section>
 
-<image src="images\landing_pic\p1.webp">
+<img class="divider" src="images/landing_pic/p1.webp" alt="">
 
 <!-- ============ 2. PROBLEM ============ -->
   <section class="section" aria-labelledby="problem-title">
@@ -251,7 +250,7 @@
         </article>
       </div>
 
-<image src="images\landing_pic\p3.webp">
+<img class="divider" src="images/landing_pic/p3.webp" alt="">
 
       <!-- Wide card: custom statuses -->
       <article class="feature-wide">
@@ -271,7 +270,7 @@
     </div>
   </section>
 
-  <!-- ============ 4. AI ASSISTANT ============ -->
+  <!-- ============ 4. WORKSPACE WIDGETS ============ -->
   <section class="section" id="workspace" aria-labelledby="ws-title"><div class="container">
 <div class="section__head"><h2 id="ws-title">Your project, arranged your way</h2><p>Drag the cards to build the view you want. All figures are sample data.</p></div>
 <div class="wg">
@@ -281,63 +280,11 @@
 <article class="w " tabindex="0"><h3>Next milestone</h3><b>6<small> days left</small></b><p>Prototype review</p></article>
 <article class="w " tabindex="0"><h3>Finished this week</h3><b>12<small> tasks</small></b><p><span class="up">3 more</span> than last week</p></article>
 </div></div></section>
-<section class="section" id="ai" aria-labelledby="ai-title">
-    <div class="container ai__grid">
-
-      <div class="ai__text">
-        <h2 id="ai-title">Simple AI that saves you time</h2>
-        <p>Five small assistants handle the boring parts. You stay in control and can edit everything they write.</p>
-        <ul class="checks">
-          <li>Summarize a long discussion in a few lines</li>
-          <li>Suggest a due date and an owner for a new task</li>
-          <li>Warn the team before a deadline is missed</li>
-          <li>Write a weekly progress report</li>
-          <li>Translate messages between French, English and Arabic</li>
-        </ul>
-        <a href="#contact" class="btn btn--dark btn--lg">Ask about the AI features</a>
-      </div>
-
-      <div class="panel-wrap">
-
-        <!-- Soft colored glow behind the panel. These are your three "deep-search-fade" SVGs,
-             pasted inline so CSS can set their color with --fill-0. -->
-        <svg class="glow glow--purple" aria-hidden="true" preserveAspectRatio="none" overflow="visible" viewBox="0 0 406.2 417.2" fill="none" xmlns="http://www.w3.org/2000/svg" style="--fill-0:#6647f0">
-          <g filter="url(#glow-blur-2)"><path fill-rule="evenodd" clip-rule="evenodd" d="M207.635 142.836C221.6 147.031 227.736 163.852 237.742 175.743C247.379 187.193 261.146 194.657 264.27 210.134C268.075 228.992 268.457 252.291 255.783 265.133C243.289 277.791 224.3 266.291 207.635 267.517C188.628 268.915 168.146 285.681 152.86 272.703C137.216 259.42 139.471 232.39 140.053 210.134C140.612 188.763 141.929 165.246 156.038 151.196C169.651 137.641 190.171 137.589 207.635 142.836Z" fill="var(--fill-0)"/></g>
-          <defs><filter id="glow-blur-2" x="0" y="0" width="406.2" height="417.2" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur stdDeviation="69.8"/></filter></defs>
-        </svg>
-
-        <svg class="glow glow--blue" aria-hidden="true" preserveAspectRatio="none" overflow="visible" viewBox="0 0 353.8 335.8" fill="none" xmlns="http://www.w3.org/2000/svg" style="--fill-0:#0091ff">
-          <g filter="url(#glow-blur-3)"><path fill-rule="evenodd" clip-rule="evenodd" d="M181.435 115.956C195.4 119.269 201.536 132.555 211.542 141.948C221.179 150.992 234.946 156.887 238.07 169.112C241.875 184.006 242.257 202.41 229.583 212.553C217.089 222.551 198.1 213.468 181.435 214.436C162.428 215.54 141.946 228.783 126.66 218.532C111.016 208.04 113.271 186.691 113.853 169.112C114.412 152.231 115.729 133.657 129.838 122.56C143.451 111.853 163.971 111.811 181.435 115.956Z" fill="var(--fill-0)"/></g>
-          <defs><filter id="glow-blur-3" x="0" y="0" width="353.8" height="335.8" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur stdDeviation="56.7"/></filter></defs>
-        </svg>
-
-        <svg class="glow glow--light" aria-hidden="true" preserveAspectRatio="none" overflow="visible" viewBox="0 0 269.6 194.6" fill="none" xmlns="http://www.w3.org/2000/svg" style="--fill-0:#fff">
-          <g filter="url(#glow-blur-1)" style="mix-blend-mode:overlay"><path fill-rule="evenodd" clip-rule="evenodd" d="M141.013 50.1212C160.146 53.131 168.553 65.1981 182.263 73.7286C195.465 81.9431 214.328 87.2974 218.607 98.4006C223.821 111.929 224.344 128.644 206.979 137.856C189.863 146.937 163.846 138.687 141.013 139.567C114.973 140.57 86.9096 152.598 65.9673 143.287C44.5336 133.757 47.6228 114.367 48.4204 98.4006C49.1864 83.069 50.9914 66.1985 70.322 56.1192C88.9716 46.395 117.086 46.3572 141.013 50.1212Z" fill="var(--fill-0)"/></g>
-          <defs><filter id="glow-blur-1" x="0" y="0" width="269.6" height="194.6" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur stdDeviation="23.9"/></filter></defs>
-        </svg>
-
-        <div class="panel">
-          <div class="panel__ask">
-            <img src="images/feature-brain.webp" width="439" height="313" alt="Asking ProTask what you missed last week">
-          </div>
-          <ul class="assistants">
-            <li><img src="images/assistant-1.webp" width="78" height="78" alt=""><b>Summary</b><span>Recaps a thread</span></li>
-            <li><img src="images/assistant-2.webp" width="78" height="78" alt=""><b>Deadlines</b><span>Flags late tasks</span></li>
-            <li><img src="images/assistant-3.webp" width="78" height="78" alt=""><b>Planner</b><span>Suggests owners</span></li>
-            <li><img src="images/assistant-4.webp" width="78" height="78" alt=""><b>Reports</b><span>Weekly progress</span></li>
-            <li><img src="images/assistant-5.webp" width="78" height="78" alt=""><b>Translate</b><span>FR · EN · AR</span></li>
-          </ul>
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- ============ 4b. INTEGRATIONS (interactive map, see js/integrations.js) ============ -->
+<!-- ============ 4b. INTEGRATIONS (interactive map, see js/integrations.js) ============ -->
   <section class="section section--box int" id="integrations" aria-labelledby="int-title">
     <div class="container int__wrap">
       <div class="section__head">
-        <span class="eyebrow">Integrations</span>
+        
         <h2 id="int-title">Every tool your team uses, in one place</h2>
         <p>Hover or tap a tile to see how it connects.</p>
       </div>
@@ -391,7 +338,16 @@
     </div>
   </section>
 
-  <image src="images\landing_pic\p2.webp">
+  <img class="divider" src="images/landing_pic/p2.webp" alt="">
+
+  <!-- ============ TESTIMONIALS ============ -->
+  <section class="section" id="stories" aria-labelledby="st-title">
+<div class="container">
+<div class="section__head"><h2 id="st-title">What our users say</h2><p>Test content: the quotes and numbers are placeholders, not real reviews.</p></div>
+<div class="nums"><div><b>661</b><span>tasks finished</span></div><div><b>52</b><span>weeks of activity</span></div><div><b>68%</b><span>of this sprint done</span></div><div><b>12</b><span>tasks finished this week</span></div></div>
+</div>
+<div class="track" tabindex="0"><div class="set"><div class="story"><blockquote><header><img class="face" src="images/members/ala.jpg" alt=""><cite><b>Student name</b>ENISo (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: how our team split the work and followed each task.</p></blockquote><figure><img src="images/partners/eniso-logo.png" alt="ENISo"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/lina.jpg" alt=""><cite><b>Member name</b>ODC Club ENISo (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: what changed in our weekly meetings.</p></blockquote><figure><img src="images/partners/odc-club-eniso.jpg" alt="ODC Club ENISo"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/meriem.jpg" alt=""><cite><b>Mentor name</b>Orange Digital Center (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: how we kept deadlines in one place.</p></blockquote><figure><img src="images/partners/odc-club-eniso.jpg" alt="Orange Digital Center"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/nour.jpg" alt=""><cite><b>Student name</b>ENISo (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: how our team split the work and followed each task.</p></blockquote><figure><img src="images/partners/eniso-logo.png" alt="ENISo"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/omar.jpg" alt=""><cite><b>Member name</b>ODC Club ENISo (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: what changed in our weekly meetings.</p></blockquote><figure><img src="images/partners/odc-club-eniso.jpg" alt="ODC Club ENISo"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/sarah.jpg" alt=""><cite><b>Mentor name</b>Orange Digital Center (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: how we kept deadlines in one place.</p></blockquote><figure><img src="images/partners/odc-club-eniso.jpg" alt="Orange Digital Center"></figure></div></div><div class="set" aria-hidden="true"><div class="story"><blockquote><header><img class="face" src="images/members/ala.jpg" alt=""><cite><b>Student name</b>ENISo (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: how our team split the work and followed each task.</p></blockquote><figure><img src="images/partners/eniso-logo.png" alt="ENISo"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/lina.jpg" alt=""><cite><b>Member name</b>ODC Club ENISo (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: what changed in our weekly meetings.</p></blockquote><figure><img src="images/partners/odc-club-eniso.jpg" alt="ODC Club ENISo"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/meriem.jpg" alt=""><cite><b>Mentor name</b>Orange Digital Center (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: how we kept deadlines in one place.</p></blockquote><figure><img src="images/partners/odc-club-eniso.jpg" alt="Orange Digital Center"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/nour.jpg" alt=""><cite><b>Student name</b>ENISo (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: how our team split the work and followed each task.</p></blockquote><figure><img src="images/partners/eniso-logo.png" alt="ENISo"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/omar.jpg" alt=""><cite><b>Member name</b>ODC Club ENISo (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: what changed in our weekly meetings.</p></blockquote><figure><img src="images/partners/odc-club-eniso.jpg" alt="ODC Club ENISo"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/sarah.jpg" alt=""><cite><b>Mentor name</b>Orange Digital Center (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: how we kept deadlines in one place.</p></blockquote><figure><img src="images/partners/odc-club-eniso.jpg" alt="Orange Digital Center"></figure></div></div></div>
+</section>
 
   <!-- ============ 5. PRICING ============ -->
   <section class="section section--box pr-section" id="pricing" aria-labelledby="pricing-title">
@@ -420,10 +376,9 @@
         <p>Can't find yours? Write to <a class="link" href="mailto:hello@protask.space">hello@protask.space</a>.</p>
       </div>
       <div class="faq">
-        <details><summary>Is ProTask really free?</summary><p>Yes. The Free plan has no time limit and covers up to 5 members, unlimited Kanban boards, deadlines and team chat. You only pay if you need more people or the extra features of the Team plan.</p></details>
+        <details><summary>Is ProTask really free?</summary><p>Yes. The Free plan has no time limit and covers up to 5 members, unlimited Kanban boards, deadlines and team chat. You only pay if you need more people or the extra features of the paid plans.</p></details>
         <details><summary>Who is ProTask for?</summary><p>Student teams, clubs and small startups that work on shared projects and want tasks, messages and files in one place.</p></details>
         <details><summary>Which tools can I connect?</summary><p>You can link Excel, Word, PowerPoint and Dropbox files today, and open Word, Excel, PowerPoint and PDF files from your Files hub. Connections to AI assistants are planned.</p></details>
-        <details><summary>Do the AI assistants take decisions for us?</summary><p>No. They suggest, summarize and warn. You review everything and you can edit it before anything is saved.</p></details>
         <details><summary>Which languages are supported?</summary><p>French, English and Arabic, including message translation inside the chat.</p></details>
         <details><summary>Where can I read how my data is handled?</summary><p>See our <a class="link" href="privacy.html">privacy policy</a>, <a class="link" href="terms.html">terms of use</a> and <a class="link" href="cookies.html">cookie policy</a>.</p></details>
       </div>
@@ -431,16 +386,7 @@
   </section>
 
   <!-- ============ 6. CONTACT ============ -->
-  <section class="section" id="stories" aria-labelledby="st-title">
-<div class="container"><div class="nums"><div><b>661</b><span>tasks finished</span></div><div><b>52</b><span>weeks of activity</span></div><div><b>68%</b><span>of this sprint done</span></div><div><b>12</b><span>tasks finished this week</span></div></div>
-<div class="section__head"><h2 id="st-title">Success stories</h2><p>Test content: the quotes and numbers are placeholders, not real reviews.</p></div></div>
-<div class="track" tabindex="0"><div class="set"><div class="story"><blockquote><header><img class="face" src="images/members/ala.jpg" alt=""><cite><b>Student name</b>ENISo (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: how our team split the work and followed each task.</p></blockquote><figure><img src="images/partners/eniso-logo.png" alt="ENISo"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/lina.jpg" alt=""><cite><b>Member name</b>ODC Club ENISo (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: what changed in our weekly meetings.</p></blockquote><figure><img src="images/partners/odc-club-eniso.jpg" alt="ODC Club ENISo"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/meriem.jpg" alt=""><cite><b>Mentor name</b>Orange Digital Center (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: how we kept deadlines in one place.</p></blockquote><figure><img src="images/partners/odc-club-eniso.jpg" alt="Orange Digital Center"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/nour.jpg" alt=""><cite><b>Student name</b>ENISo (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: how our team split the work and followed each task.</p></blockquote><figure><img src="images/partners/eniso-logo.png" alt="ENISo"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/omar.jpg" alt=""><cite><b>Member name</b>ODC Club ENISo (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: what changed in our weekly meetings.</p></blockquote><figure><img src="images/partners/odc-club-eniso.jpg" alt="ODC Club ENISo"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/sarah.jpg" alt=""><cite><b>Mentor name</b>Orange Digital Center (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: how we kept deadlines in one place.</p></blockquote><figure><img src="images/partners/odc-club-eniso.jpg" alt="Orange Digital Center"></figure></div></div><div class="set" aria-hidden="true"><div class="story"><blockquote><header><img class="face" src="images/members/ala.jpg" alt=""><cite><b>Student name</b>ENISo (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: how our team split the work and followed each task.</p></blockquote><figure><img src="images/partners/eniso-logo.png" alt="ENISo"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/lina.jpg" alt=""><cite><b>Member name</b>ODC Club ENISo (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: what changed in our weekly meetings.</p></blockquote><figure><img src="images/partners/odc-club-eniso.jpg" alt="ODC Club ENISo"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/meriem.jpg" alt=""><cite><b>Mentor name</b>Orange Digital Center (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: how we kept deadlines in one place.</p></blockquote><figure><img src="images/partners/odc-club-eniso.jpg" alt="Orange Digital Center"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/nour.jpg" alt=""><cite><b>Student name</b>ENISo (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: how our team split the work and followed each task.</p></blockquote><figure><img src="images/partners/eniso-logo.png" alt="ENISo"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/omar.jpg" alt=""><cite><b>Member name</b>ODC Club ENISo (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: what changed in our weekly meetings.</p></blockquote><figure><img src="images/partners/odc-club-eniso.jpg" alt="ODC Club ENISo"></figure></div><div class="story"><blockquote><header><img class="face" src="images/members/sarah.jpg" alt=""><cite><b>Mentor name</b>Orange Digital Center (placeholder)</cite><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.59-6.64 7.59H.47l8.6-9.83L0 1.15h7.6l5.24 6.93zM17.6 20.64h2.04L6.49 3.24H4.3z"/></svg></header><p>Sample quote: how we kept deadlines in one place.</p></blockquote><figure><img src="images/partners/odc-club-eniso.jpg" alt="Orange Digital Center"></figure></div></div></div>
-</section>
-<section class="section" id="individuals" aria-labelledby="ind-title"><div class="container">
-<div class="t-label">Testimonials</div>
-<div class="section__head"><h2 id="ind-title">What our users say</h2><p>See what our customers have to say about us.<br><small>Test content, not real reviews.</small></p></div>
-<div class="rcols"><div class="rcol"><figure><blockquote>Sample quote: how I see what to do each morning.</blockquote><figcaption><img class="face" src="images/members/ala.jpg" alt=""><span><b>Name 1</b>Student (placeholder)</span></figcaption></figure><figure><blockquote>Sample quote: how deadlines stopped surprising me.</blockquote><figcaption><img class="face" src="images/members/lina.jpg" alt=""><span><b>Name 2</b>Developer (placeholder)</span></figcaption></figure><figure><blockquote>Sample quote: how I follow my tasks from my phone.</blockquote><figcaption><img class="face" src="images/members/meriem.jpg" alt=""><span><b>Name 3</b>Designer (placeholder)</span></figcaption></figure></div><div class="rcol"><figure><blockquote>Sample quote: how I prepare for a team meeting.</blockquote><figcaption><img class="face" src="images/members/nour.jpg" alt=""><span><b>Name 4</b>Student (placeholder)</span></figcaption></figure><figure><blockquote>Sample quote: how the assistant split my goal into tasks.</blockquote><figcaption><img class="face" src="images/members/omar.jpg" alt=""><span><b>Name 5</b>Developer (placeholder)</span></figcaption></figure><figure><blockquote>Sample quote: how I share progress with my mentor.</blockquote><figcaption><img class="face" src="images/members/sarah.jpg" alt=""><span><b>Name 6</b>Designer (placeholder)</span></figcaption></figure></div><div class="rcol"><figure><blockquote>Sample quote: how I find files without asking the group.</blockquote><figcaption><img class="face" src="images/members/walid.jpg" alt=""><span><b>Name 7</b>Student (placeholder)</span></figcaption></figure><figure><blockquote>Sample quote: how calls and tasks stay together.</blockquote><figcaption><img class="face" src="images/members/yassine.jpg" alt=""><span><b>Name 8</b>Developer (placeholder)</span></figcaption></figure><figure><blockquote>Sample quote: how I plan my exam week around the project.</blockquote><figcaption><img class="face" src="images/members/ala.jpg" alt=""><span><b>Name 9</b>Designer (placeholder)</span></figcaption></figure></div></div></div></section>
-<section class="section" id="contact" aria-labelledby="contact-title">
+  <section class="section" id="contact" aria-labelledby="contact-title">
     <div class="container">
       <div class="cta">
         <div class="cta__text">
@@ -497,7 +443,6 @@
 <h3>Product</h3>
 <ul>
 <li><a href="#features">Features</a></li>
-<li><a href="#ai">AI assistant</a></li>
 <li><a href="#integrations">Integrations</a></li>
 <li><a href="#pricing">Pricing</a></li>
 <li><a href="#faq">FAQ</a></li>
@@ -541,8 +486,6 @@
 <script src="js/main.js"></script>
 <script src="js/integrations.js"></script>
 <script src="js/widgets.js"></script>
-<script src="js/reviews.js"></script>
-<script src="js/services.js"></script>
 <script type="module" src="js/globe.js"></script>
 </body>
 </html>

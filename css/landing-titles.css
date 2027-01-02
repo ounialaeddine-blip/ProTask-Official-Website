@@ -1,0 +1,48 @@
+/* One title system for the landing page (loaded after the other stylesheets) */
+
+/* Same font, size and weight for every section title */
+#top .section__head h2,
+#top .cta h2{font:700 40px/1.15 var(--font-title);letter-spacing:-1.4px;text-wrap:balance}
+#top .section__head{max-width:760px;margin:0 auto 48px;padding:0 20px;text-align:center}
+#top .section__head p{font-size:18px;line-height:28px}
+
+/* The gradient wave, on all titles */
+#top .hero h1,
+#top .section__head h2,
+#top .pr .pr-title,
+#top .cta h2{
+  --base:var(--ink);
+  color:transparent;
+  background:linear-gradient(90deg,var(--base) 45%,#ffaa40 47%,#9c40ff 50%,#ffaa40 53%,var(--base) 55%) 95% 0/250% 100% no-repeat;
+  background-color:var(--base);
+  -webkit-background-clip:text;background-clip:text;
+  animation:pr-wave 5s linear infinite}
+#top .cta h2{--base:#fff}
+#top .section__head h2{width:auto;max-width:none}
+
+/* Card titles: one size too */
+#top .problem h3,#top .feature h3,#top .feature-wide h3,#top .step h3{font:700 20px/1.3 var(--font-title);letter-spacing:-.5px}
+#top .pr .pr-title{font:700 24px/32px var(--font-title);min-height:64px}
+
+/* Pricing: same width as the other sections */
+#top .pr-section .container{max-width:1120px}
+#top .pr-group{padding:28px}
+#top .pr-logos{gap:8px}
+#top .pr-logos img{width:20px;height:20px}
+
+/* Logos strip: the title now sits above the logos */
+#top .svc{padding:72px 0 24px}
+#top .svc .section__head{margin-bottom:24px}
+#top .svc__view{padding:32px 0}
+
+.divider{display:block;width:100%;height:auto}
+
+@media (max-width:900px){
+  #top .section__head h2,#top .cta h2{font-size:32px;letter-spacing:-1.1px}
+}
+@media (max-width:1060px){main .pr .pr-title{min-height:0}}
+@media (max-width:600px){main .pr-group{padding:22px}}
+@media (prefers-reduced-motion:reduce){
+  #top .hero h1,#top .section__head h2,#top .pr .pr-title,#top .cta h2{animation:none;color:var(--base);background:none}
+}
+#top .svc__card{border-top:0}
