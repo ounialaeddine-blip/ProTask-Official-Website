@@ -642,3 +642,12 @@ section[id]{scroll-margin-top:96px}
 /* legal text highlights */
 .legal__content mark{background:#fff1a8;color:inherit;padding:0 2px;border-radius:3px}
 .legal__content u{text-underline-offset:3px}
+
+/* Footer globe: a faint background behind the footer, edge to edge */
+.footer--globe{position:relative;overflow:hidden;isolation:isolate}
+.globe{position:absolute;inset:0;z-index:-1;pointer-events:none}
+/* cobe draws the sphere at 80% of the canvas: at 160% it is wider than the screen, so its curve meets both edges */
+.globe canvas{position:absolute;left:50%;top:calc(28% - 16vw);width:max(160%,760px);aspect-ratio:1;transform:translateX(-50%);opacity:0;transition:opacity .8s}
+.globe.is-ready canvas{opacity:.45}
+@media (max-width:900px){.globe canvas{top:calc(58% - 76px)}}
+@media (prefers-reduced-motion:reduce){.globe canvas{transition:none}}
