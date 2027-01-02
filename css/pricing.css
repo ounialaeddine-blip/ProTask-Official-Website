@@ -1,0 +1,63 @@
+.pr-section .container{max-width:1120px}
+.pr-section .billing{display:flex;width:max-content}
+.pr-section .section__head{margin-bottom:20px}
+.pr{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:stretch}
+.pr-group{padding:28px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.pr-group--ai{background:#f8f8f7;border-color:#f8f8f7}
+.pr .pr-title{max-width:320px;margin:0 0 32px;min-height:68px;font:700 27px/34px var(--font-title);letter-spacing:-.8px;text-align:left}
+.pr-cols{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.pr-plan{display:flex;flex-direction:column;text-align:left}
+.pr-plan h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:700 19px/26px var(--font-title)}
+.pr-flag{padding:2px 8px;border-radius:20px;background:#000;color:#fff;font:600 11px/16px var(--font-text)}
+.pr-price{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:baseline;column-gap:6px;min-height:58px;color:var(--ink);font-size:13px;line-height:18px}
+.pr-price strong{font:700 30px/38px var(--font-title);font-variant-numeric:tabular-nums}
+.pr-plan>p{margin:4px 0 14px;min-height:66px;font-size:14px;line-height:22px}
+.pr-plan .btn{min-height:40px;padding:8px 12px;border-radius:999px;font-size:14px}
+.pr-plan .btn--light{background:#f1f1ef}
+.pr-group--ai .btn--light{background:#fff}
+.pr-plan h4{margin:24px 0 10px;font-size:13px}
+.pr-plan ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.pr-plan li{display:flex;gap:10px;font-size:13px;line-height:19px}
+.pr-plan li::before{content:"✓";flex:none;font-weight:700}
+.pr-plan em{color:#6b6b76;font:500 11px var(--font-text);white-space:nowrap}
+.pr-logos{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px}
+.pr-logos img{width:18px;height:18px;object-fit:contain}
+@media (max-width:1060px){.pr{grid-template-columns:1fr}.pr .pr-title{min-height:0}}
+@media (max-width:600px){.pr-cols{grid-template-columns:1fr;gap:36px}.pr-group{padding:20px}.pr-plan>p,.pr-price{min-height:0}}
+.pr-section .billing{margin-inline:0}.pr-logos{gap:6px}.pr-logos img{width:17px;height:17px}
+
+/* larger, colourful pass */
+.pr-section{--pr-edge:linear-gradient(135deg,#ffaa40,#9c40ff 45%,var(--purple) 65%,#4aa8ff)}
+.pr-section .container{max-width:1280px}
+.pr-section .section__head h2{font:500 44px/1.15 var(--font-text);letter-spacing:-1.2px}
+.pr-section .section__head p{font-size:18px}
+.pr-section .billing{width:max-content;margin-inline:auto}
+.pr{gap:24px}
+.pr-group,.pr-group--ai{padding:36px;border:2px solid transparent;border-radius:20px;background:linear-gradient(#fff,#fff) padding-box,var(--pr-edge) border-box}
+.pr-group--ai{border-width:3px;background:linear-gradient(#f9f7ff,#f9f7ff) padding-box,var(--pr-edge) border-box}
+.pr .pr-title{max-width:420px;min-height:76px;font:500 30px/38px var(--font-text);letter-spacing:-.6px}
+.pr-plan h3{font-size:23px;line-height:30px}
+.pr-price{min-height:92px;font-size:15px;line-height:22px}
+.pr-price strong{flex-basis:100%;font-size:60px;line-height:66px;letter-spacing:-2px}
+.pr-price>span:only-child{font-size:26px;line-height:66px;font-weight:600}
+.pr-plan>p{font-size:16px;line-height:24px;min-height:72px}
+.pr-plan .btn{min-height:48px;font-size:16px}
+.pr-group--ai .btn--light{border:1px solid var(--line)}
+.pr-plan h4{font-size:15px}
+.pr-plan ul{gap:12px}
+.pr-plan li{font-size:15px;line-height:22px}
+.pr-plan em{font-size:12px}
+.pr-logos{gap:12px;margin-top:10px}
+.pr-logos img{width:26px;height:26px}
+@media (max-width:1060px){.pr .pr-title{min-height:0}}
+@media (max-width:600px){.pr-group{padding:22px}.pr-price,.pr-plan>p{min-height:0}.pr-section .section__head h2{font-size:32px}}
+.pr-section .section__head{max-width:none}
+
+/* ProTask icons instead of check marks */
+.pr-plan li::before{content:none}
+.pr-plan li .icon{flex:none;width:20px;height:20px;margin-top:1px;color:var(--purple);--accent:var(--blue)}
+/* the same colour wave as the marquee title */
+.pr-section .section__head h2,.pr .pr-title{color:transparent;background:linear-gradient(90deg,var(--ink) 45%,#ffaa40 47%,#9c40ff 50%,#ffaa40 53%,var(--ink) 55%) 95% 0/250% 100% no-repeat;-webkit-background-clip:text;background-clip:text;animation:pr-wave 5s linear infinite}
+.pr-section .section__head h2{width:max-content;max-width:100%;margin-inline:auto}
+@keyframes pr-wave{0%{background-position:95% 0}50%,100%{background-position:5% 0}}
+@media (prefers-reduced-motion:reduce){.pr-section .section__head h2,.pr .pr-title{animation:none;color:var(--ink);background:none}}
