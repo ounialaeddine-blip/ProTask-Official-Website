@@ -106,5 +106,5 @@ Open: not checked in Firefox or Safari.
 
 
 ## Landing page: footer globe (2027-01-02)
-Done: slow rotating globe under the footer (js/globe.js, cobe 2.2.1 copied into js/vendor/, MIT). Drag to turn, pauses off screen, stays still with reduced motion.
+Done: slow rotating globe as a faint background of the footer, full width (js/globe.js, cobe 2.2.1 copied into js/vendor/, MIT). Pauses off screen, stays still with reduced motion.
 Open: not tested on a real phone.
