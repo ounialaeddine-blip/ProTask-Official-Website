@@ -122,7 +122,7 @@ function ptMain() {
     var it = function (ic, label, o) {
       o = o || {};
       var tag = o.href ? 'a href="' + o.href + '"' : 'button type="button"';
-      return '<' + tag + ' class="rail-i ' + (o.on ? 'is-active' : '') + '" ' + (o.act ? 'data-act="' + o.act + '"' : '') + ' ' + (o.msg ? 'data-msg="' + o.msg + '"' : '') + ' title="' + label + '"><span class="rail-ic">' + icon(ic, 22) + (o.dot ? '<i class="rail-dot"></i>' : '') + '</span><span>' + label + '</span></' + (o.href ? 'a' : 'button') + '>';
+      return '<' + tag + ' class="rail-i ' + (o.cls ? o.cls + ' ' : '') + (o.on ? 'is-active' : '') + '" ' + (o.act ? 'data-act="' + o.act + '"' : '') + ' ' + (o.msg ? 'data-msg="' + o.msg + '"' : '') + ' title="' + label + '"><span class="rail-ic">' + icon(ic, 22) + (o.dot ? '<i class="rail-dot"></i>' : '') + '</span><span>' + label + '</span></' + (o.href ? 'a' : 'button') + '>';
     };
     return '<a class="rail-logo" href="index.html" aria-label="ProTask home"><img src="' + LOGO + '" alt=""></a>' +
       it('home', 'Home', { href: 'dashboard.html', on: ctx.page === 'home' }) +
@@ -131,11 +131,8 @@ function ptMain() {
       it('inbox', 'Inbox', { act: 'inbox', dot: unread > 0 }) +
       it('chat', 'Chat', { href: 'chat.html', on: ctx.page === 'chat' || ctx.page === 'channel' || /^(schedule|join)-call$/.test(ctx.page), dot: chatUnread() > 0 }) +
       it('folder', 'Files', { href: 'files.html', on: /^(files|connections|connect|upload)$/.test(ctx.page) }) +
-      it('whiteboard', 'Boards', { href: 'whiteboard.html', on: ctx.page === 'whiteboard' || ctx.page === 'taskmap' }) +
-      it('users', 'Teams', { act: 'teams' }) +
-      it('reports', 'Reports', { href: 'reports.html', on: /^reports/.test(ctx.page) }) +
+      '<button type="button" class="rail-i rail-more ' + (/^(whiteboard|taskmap|reports)/.test(ctx.page) ? 'is-active' : '') + '" data-act="more" data-pop aria-haspopup="menu" title="More"><span class="rail-ic">' + icon('apps', 22) + '</span><span>More</span></button>' +
       '<div class="rail-sp"></div>' +
-      it('apps', 'Apps', { act: 'apps' }) +
       it('userplus', 'Invite', { act: 'invite' }) +
       it('settings', 'Settings', { href: 'settings.html', on: ctx.page === 'settings' }) +
       '<button class="rail-me" type="button" data-act="profile" data-pop aria-haspopup="menu" aria-label="Your account">' + avatar(DATA.me, 38) + '<i class="st online"></i></button>';
@@ -389,6 +386,27 @@ function ptMain() {
       '<a href="settings.html?s=security">' + icon('settings', 18) + 'Account settings</a><hr>' +
       '<a href="login.html">' + icon('logout', 18) + 'Log out</a>', { up: true });
   }
+  /* Secondary places live under "More" so the rail stays short. */
+  function morePop(a) {
+    var tile = function (ic, title, o) {
+      var inner = icon(ic, 22) + '<span>' + title + '</span>';
+      return o.href ? '<a role="menuitem" href="' + o.href + '"' + (o.on ? ' aria-current="page"' : '') + '>' + inner + '</a>' : '<button role="menuitem" type="button" data-act="' + o.act + '">' + inner + '</button>';
+    };
+    var p = openPop(a, '<div class="cap">More</div><div class="mm-grid">' +
+      tile('apps', 'App Center', { act: 'apps' }) +
+      tile('users', 'Teams', { act: 'teams' }) +
+      tile('whiteboard', 'Boards', { href: 'whiteboard.html', on: /^(whiteboard|taskmap)$/.test(ctx.page) }) +
+      tile('reports', 'Reports', { href: 'reports.html', on: /^reports/.test(ctx.page) }) + '</div>');
+    p.classList.add('pop--more'); p.setAttribute('aria-label', 'More');
+    var r = a.getBoundingClientRect();
+    p.style.left = r.right + 14 + scrollX + 'px';
+    p.style.top = Math.max(8, Math.min(r.top - 40, innerHeight - p.offsetHeight - 8)) + scrollY + 'px';
+    p.addEventListener('keydown', function (e) {
+      var items = $$('[role=menuitem]', p), i = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); closePop(); a.focus(); }
+    });
+  }
   function wsPop(a) {
     openPop(a, '<div class="cap">Workspaces</div><button type="button" data-act="close-pop"><b style="display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:#6647f0;color:#fff;font-size:12px">' + esc(DATA.workspace.initial) + '</b>' + esc(DATA.workspace.name) + '<span style="margin-left:auto">' + icon('check', 16) + '</span></button><hr>' +
       '<button type="button" data-act="toast" data-msg="Multiple workspaces come with the backend.">' + icon('plus', 18) + 'Create workspace</button>');
@@ -410,11 +428,12 @@ function ptMain() {
     else if (act === 'close') closeOverlay();
     else if (act === 'close-pop') closePop();
     else if (act === 'profile') { a.setAttribute('data-pop', ''); profilePop(a); }
+    else if (act === 'more') { morePop(a); }
     else if (act === 'ws') { a.setAttribute('data-pop', ''); wsPop(a); }
     else if (act === 'menu') { shell.classList.toggle('is-open'); }
     else if (act === 'goto') location.href = a.getAttribute('data-href');
     else if (act === 'toggle-panel') { shell.classList.toggle('is-collapsed'); try { localStorage.setItem(KEY_COL, shell.classList.contains('is-collapsed') ? '1' : '0'); } catch (x) {} }
-    else if (act === 'teams') { shell.classList.remove('is-collapsed'); shell.classList.add('is-open'); var tt = $('#pn-teams'); if (tt) tt.scrollIntoView({ block: 'center' }); }
+    else if (act === 'teams') { closePop(); shell.classList.remove('is-collapsed'); shell.classList.add('is-open'); var tt = $('#pn-teams'); if (tt) tt.scrollIntoView({ block: 'center' }); }
   });
   document.addEventListener('click', function (e) { if (e.target.id === 'scrim') closeOverlay(); });
 
