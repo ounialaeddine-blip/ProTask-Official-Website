@@ -1,0 +1,43 @@
+/* =========================================================
+   ProTask – onboarding (3 steps after sign-up)
+   Loaded after auth.css: reuses the same layout, fields and brand panel.
+   ========================================================= */
+.auth__step{margin:0;font-size:14px;color:var(--grey)}
+.step[hidden]{display:none}
+.step-pill{display:inline-block;margin-bottom:16px;padding:7px 12px;border-radius:999px;background:var(--purple);color:#fff;font:600 11px/1 var(--font-text);letter-spacing:.6px;text-transform:uppercase}
+
+/* dropdowns (native <select>, styled like the text fields) */
+.af select{width:100%;appearance:none;-webkit-appearance:none;font:400 15px/1.4 var(--font-text);color:var(--ink);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23646464' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E") right 14px center/18px no-repeat;border:1px solid var(--line);border-radius:12px;padding:13px 44px 13px 14px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.af select:required:invalid{color:#9a9aa6}
+.af select option{color:var(--ink)}
+.af select:hover{border-color:#cfcfd6}
+.af select:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 3px rgba(102,71,240,.16)}
+.af--error select{border-color:var(--red)}
+.af input[readonly]{background:var(--box);cursor:default}
+.af__hint{margin:6px 0 0;font-size:12.5px;line-height:18px;color:var(--grey)}
+.af--error .af__hint{display:none}
+.auth__btn[type=button]{margin-top:6px}
+.auth__back{display:block;width:100%;margin-top:14px;padding:6px;border:0;background:none;text-align:center;font:600 13px var(--font-text);color:var(--purple);cursor:pointer}
+.auth__back:hover{text-decoration:underline}
+
+/* ---- Step 4: create a project or join one ----
+   Two cards side by side, the second one with the invitation field. */
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.pick__card{position:relative;display:flex;flex-direction:column;gap:2px;padding:16px;border:1.5px solid var(--line);border-radius:16px;cursor:pointer;transition:border-color .15s,box-shadow .15s,background-color .15s}
+.pick__card:hover{border-color:#cfcfd6}
+.pick__card input{position:absolute;opacity:0;pointer-events:none}
+.pick__card:has(input:checked){border-color:var(--purple);box-shadow:0 0 0 3px rgba(102,71,240,.12);background:#fbfaff}
+.pick__card:has(input:focus-visible){outline:2px solid var(--purple);outline-offset:2px}
+.pick__icon{display:grid;place-items:center;width:40px;height:40px;margin-bottom:8px;border-radius:12px;background:var(--box);color:var(--ink)}
+.pick__icon svg{width:22px;height:22px}
+.pick__card b{font:600 15px/1.3 var(--font-text);color:var(--ink)}
+.pick__card small{font:400 13px/1.45 var(--font-text);color:var(--grey)}
+
+@media (max-width:560px){.pick{grid-template-columns:1fr}}
+
+/* style.css also uses .step for the landing page cards: undo that here. */
+.auth__box .step{background:none;border:0;border-radius:0;padding:0;box-shadow:none}
+.auth__box .step::after{content:none}
+.auth__box .step .auth__lead{margin:8px 0 28px;font-size:15px;line-height:22px}
+.auth__box .step .af__hint{margin:6px 0 0;font-size:12.5px;line-height:18px}
+.auth__box .step .af__msg{margin:6px 0 0;font-size:12.5px;line-height:normal;color:var(--red)}
